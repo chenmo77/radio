@@ -2,351 +2,325 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>HellYell 音乐电台 - Turntable Edition</title>
-<!-- 汇文明朝体字体 -->
-<link href="https://fontsapi.zeoseven.com/256/main/result.css" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>HellYell 音乐电台 · Cassette</title>
+<link rel="stylesheet" href="https://fontsapi.zeoseven.com/256/main/result.css">
 <style>
-:root {
-    --label-red: #cc3333;
-    --progress-red: #cc3333;
-    --glass-light: rgba(150, 150, 150, 0.2);
-    --glass-dark: rgba(35, 35, 35, 0.8);
-    
-    /* 按钮全新精致透明风格 */
-    --btn-glow-light: rgba(255, 255, 255, 0.5);
-    --btn-glow-dark: rgba(255, 255, 255, 0.2);
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+
+html,body{height:100%;overflow:hidden;background:#0a0806}
+
+body{
+    font-family:"Huiwen-mincho","Noto Serif SC","Songti SC",Georgia,serif;
+    color:#f4ead6;
 }
 
-* { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-html, body { width: 100%; height: 100%; overflow: hidden; font-family: "Huiwen-mincho", serif; position: fixed; top: 0; left: 0; }
+.stage{position:fixed;inset:0;overflow:hidden;--vs:1.03}
 
-/* ========== 背景与玻璃底座 ========== */
-body.light-mode { background: linear-gradient(135deg, #d0d0d0, #b0b0b0); }
-body.dark-mode { background: linear-gradient(135deg, #2a2a2a, #111111); }
-
-.glass-base {
-    position: absolute; inset: 0; z-index: -1;
-    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    transition: background 0.5s ease;
+/* ============ 视频底（磁带） ============ */
+video{
+    position:absolute;inset:0;width:100%;height:100%;
+    object-fit:cover;
+    transform:scale(var(--vs,1.03));
+    transition:transform 2.4s cubic-bezier(.22,.61,.36,1), filter 2.4s ease;
+    filter:brightness(1.07) saturate(1.05) contrast(1.02);
+    will-change:transform;
 }
-body.light-mode .glass-base { 
-    background: var(--glass-light); 
-    box-shadow: inset 0 0 30px rgba(255,255,255,0.4); 
-    border: 1px solid rgba(255,255,255,0.3); 
+.stage.running{--vs:1.07}
+.stage.rewinding video{animation:rwShake .52s cubic-bezier(.4,0,.3,1)}
+@keyframes rwShake{
+    0%,100%{transform:scale(var(--vs,1.20)) translateX(0)}
+    28%{transform:scale(var(--vs,1.20)) translateX(-7px)}
+    62%{transform:scale(var(--vs,1.20)) translateX(6px)}
 }
-body.dark-mode .glass-base { 
-    background: var(--glass-dark); 
-    box-shadow: inset 0 0 40px rgba(0,0,0,0.6); 
-    border: 1px solid rgba(255,255,255,0.05); 
+.stage.rewinding::after{
+    content:'';position:absolute;inset:0;z-index:5;pointer-events:none;
+    background:radial-gradient(62% 52% at 50% 62%, rgba(234,182,102,.20), rgba(234,182,102,0) 72%);
+    animation:rwFlash .56s ease-out both;
 }
-
-.main-container { width: 100%; height: 100%; display: flex; position: relative; }
-
-/* ========== 横屏布局 (宽 >= 高) 使用视口单位确保完美显示 ========== */
-@media (min-aspect-ratio: 1/1) {
-    .main-container { flex-direction: row; }
-    
-    /* 左列：唱片区域占剩余宽度，自动适配 */
-    .vinyl-section {
-        flex: 1;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        position: relative;
-        min-width: 0;
-    }
-    
-    /* 右列：固定宽度使用 vw，确保按钮可见 */
-    .controls-section {
-        width: 12vw;
-        min-width: 56px;
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-        background: transparent; 
-        border: none;
-        gap: 0;
-        justify-content: space-between;
-        align-items: center;
-        padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0;
-        flex-shrink: 0;
-    }
-    
-    /* 精致透明按钮 - 各占整体网页高度的三分之一（考虑安全区域） */
-    .ctrl-btn {
-        width: 100%;
-        flex: 1;
-        min-height: 0;
-        border: none;
-        outline: none;
-        cursor: pointer;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        background: transparent;
-        transition: all 0.2s cubic-bezier(0.2, 0.9, 0.4, 1.1);
-        position: relative;
-        border-radius: 0;
-    }
-    
-    /* 按钮悬停/点击效果 */
-    .ctrl-btn::before {
-        content: ''; position: absolute; inset: 0;
-        background: transparent;
-        transition: all 0.2s ease;
-        pointer-events: none;
-    }
-    
-    .ctrl-btn:hover::before {
-        background: rgba(255, 255, 255, 0.15);
-        backdrop-filter: blur(4px);
-    }
-    
-    .ctrl-btn:active {
-        transform: scale(0.98);
-    }
-    .ctrl-btn:active::before {
-        background: rgba(255, 255, 255, 0.25);
-    }
-    
-    body.dark-mode .ctrl-btn:hover::before {
-        background: rgba(255, 255, 255, 0.08);
-    }
-    body.dark-mode .ctrl-btn:active::before {
-        background: rgba(255, 255, 255, 0.15);
-    }
-    
-    /* 唱片尺寸 - 使用视口最小边长的百分比确保完全显示 */
-    .vinyl-wrapper { 
-        width: min(75vh, 75vw); 
-        height: min(75vh, 75vw);
-        max-width: calc(100% - 20px);
-        max-height: calc(100% - 20px);
-    }
+@keyframes rwFlash{0%{opacity:0}16%{opacity:1}100%{opacity:0}}
+body.dark-mode video{filter:brightness(.74) saturate(.92) contrast(1.05)}
+.stage.rewinding video{will-change:transform}
+body.dark-mode .veil::before{
+    background:
+        linear-gradient(90deg, rgba(4,3,2,.80) 0%, rgba(4,3,2,.55) 30%, rgba(4,3,2,.20) 56%, rgba(4,3,2,.04) 72%),
+        linear-gradient(0deg, rgba(4,3,2,.78) 0%, rgba(4,3,2,.34) 26%, rgba(4,3,2,0) 50%),
+        linear-gradient(180deg, rgba(4,3,2,.62) 0%, rgba(4,3,2,0) 22%);
+}
+body.dark-mode .veil::after{
+    background:radial-gradient(120% 104% at 58% 46%, rgba(0,0,0,0) 34%, rgba(0,0,0,.52) 78%, rgba(0,0,0,.82) 100%);
+}
+body.dark-mode .song{color:#fff8ea}
+body.dark-mode .btn{
+    border-color:rgba(210,186,142,.22);
+    background:radial-gradient(120% 120% at 32% 22%, rgba(52,42,28,.62) 0%, rgba(16,12,8,.72) 62%, rgba(6,5,3,.82) 100%);
 }
 
-/* ========== 竖屏布局 (宽 < 高) 使用视口单位确保完美显示 ========== */
-@media (max-aspect-ratio: 1/1) {
-    .main-container { flex-direction: column; }
-    
-    /* 上行：唱片区域占剩余高度，自动适配 */
-    .vinyl-section {
-        flex: 1;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        position: relative;
-        min-height: 0;
-    }
-    
-    /* 下行：固定高度使用 vh，确保按钮可见且不贴底 */
-    .controls-section {
-        height: 14vh;
-        min-height: 60px;
-        width: 100%;
-        display: flex;
-        flex-direction: row;
-        background: transparent;
-        border: none;
-        gap: 0;
-        justify-content: space-between;
-        align-items: center;
-        padding: 0 env(safe-area-inset-left) 0 env(safe-area-inset-right);
-        flex-shrink: 0;
-        margin-bottom: env(safe-area-inset-bottom);
-    }
-    
-    /* 精致透明按钮 - 各占整体网页宽度的三分之一 */
-    .ctrl-btn {
-        height: 100%;
-        flex: 1;
-        min-width: 0;
-        border: none;
-        outline: none;
-        cursor: pointer;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        background: transparent;
-        transition: all 0.2s cubic-bezier(0.2, 0.9, 0.4, 1.1);
-        position: relative;
-        border-radius: 0;
-    }
-    
-    .ctrl-btn::before {
-        content: ''; position: absolute; inset: 0;
-        background: transparent;
-        transition: all 0.2s ease;
-        pointer-events: none;
-    }
-    
-    .ctrl-btn:hover::before {
-        background: rgba(255, 255, 255, 0.15);
-        backdrop-filter: blur(4px);
-    }
-    
-    .ctrl-btn:active {
-        transform: scale(0.98);
-    }
-    .ctrl-btn:active::before {
-        background: rgba(255, 255, 255, 0.25);
-    }
-    
-    body.dark-mode .ctrl-btn:hover::before {
-        background: rgba(255, 255, 255, 0.08);
-    }
-    body.dark-mode .ctrl-btn:active::before {
-        background: rgba(255, 255, 255, 0.15);
-    }
-    
-    /* 唱片尺寸 - 使用视口最小边长的百分比确保完全显示 */
-    .vinyl-wrapper { 
-        width: min(70vw, 70vh); 
-        height: min(70vw, 70vh);
-        max-width: calc(100% - 20px);
-        max-height: calc(100% - 20px);
-    }
+/* ============ 压暗 / 氛围层 ============ */
+.veil{position:absolute;inset:0;pointer-events:none}
+.veil::before{
+    content:'';position:absolute;inset:0;
+    background:
+        linear-gradient(0deg, rgba(5,4,3,.88) 0%, rgba(5,4,3,.60) 14%, rgba(5,4,3,.26) 32%, rgba(5,4,3,0) 52%),
+        linear-gradient(90deg, rgba(5,4,3,.46) 0%, rgba(5,4,3,.16) 24%, rgba(5,4,3,0) 48%),
+        linear-gradient(180deg, rgba(5,4,3,.52) 0%, rgba(5,4,3,0) 20%);
+}
+.veil::after{ /* 暗角 + 细颗粒 */
+    content:'';position:absolute;inset:0;
+    background:
+        radial-gradient(126% 106% at 58% 46%, rgba(0,0,0,0) 42%, rgba(6,4,2,.32) 80%, rgba(4,3,1,.60) 100%);
+    mix-blend-mode:multiply;
+}
+.warm{
+    position:absolute;inset:0;pointer-events:none;
+    background:
+        radial-gradient(52% 46% at 84% 74%, rgba(198,120,48,.16) 0%, rgba(198,120,48,0) 72%),
+        radial-gradient(46% 40% at 18% 30%, rgba(212,150,70,.09) 0%, rgba(212,150,70,0) 74%);
+    mix-blend-mode:screen;
+}
+.floor{
+    position:absolute;left:0;right:0;bottom:0;height:50%;
+    pointer-events:none;z-index:4;
+    background:linear-gradient(0deg, rgba(3,3,4,.95) 0%, rgba(3,3,4,.86) 22%, rgba(3,3,4,.56) 48%, rgba(3,3,4,.18) 76%, rgba(3,3,4,0) 100%);
+}
+.grain{
+    position:absolute;inset:-40%;pointer-events:none;opacity:.055;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+    animation:grainShift 1.6s steps(4) infinite;
+}
+@keyframes grainShift{
+    0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}
+    50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-2%)}100%{transform:translate(0,0)}
 }
 
-/* 小屏手机进一步优化 */
-@media (max-width: 480px) and (max-aspect-ratio: 1/1) {
-    .controls-section {
-        height: 12vh;
-        min-height: 55px;
-    }
+/* ============ 标题区：字号由 JS 按 62% 宽度自适应 ============ */
+.meta{
+    position:absolute;left:7vw;bottom:11vh;z-index:6;
+    width:62%;
+    max-width:none;
+}
+.artist{
+    font-size:22px;
+    letter-spacing:.14em;
+    color:#f2d3a0;
+    margin-bottom:.62em;
+    text-shadow:0 2px 22px rgba(0,0,0,1), 0 0 10px rgba(0,0,0,.95), 0 1px 3px rgba(0,0,0,1);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.song{
+    font-family:"Huiwen-mincho","Noto Serif SC","Songti SC",Georgia,serif;
+    font-weight:400;
+    font-size:78px;
+    line-height:1.1;
+    letter-spacing:.005em;
+    color:#f8efdd;
+    text-shadow:0 2px 30px rgba(0,0,0,.8), 0 1px 4px rgba(0,0,0,.55);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 
-@media (max-width: 360px) and (max-aspect-ratio: 1/1) {
-    .controls-section {
-        height: 11vh;
-        min-height: 50px;
-    }
+/* ============ 进度条：彗星扫过 ============ */
+.bar{
+    position:relative;margin-top:1.15em;
+    width:100%;height:3px;
+    background:rgba(246,236,214,.13);
+    border-radius:2px;
+}
+.bar .fill{
+    position:absolute;left:0;top:0;height:100%;width:100%;
+    transform-origin:left center;transform:scaleX(0);
+    border-radius:2px;
+    background:linear-gradient(90deg, rgba(160,110,54,.66) 0%, #c08f45 30%, #e8bd7c 78%, #f6d9a4 100%);
+    box-shadow:0 0 12px rgba(231,201,140,.45);
+}
+.bar .comet{
+    position:absolute;top:50%;left:0;
+    width:12px;height:12px;margin:-6px 0 0 -6px;
+    border-radius:50%;
+    background:radial-gradient(circle, #ffffff 0%, #fff6e2 26%, rgba(255,226,170,.6) 54%, rgba(240,200,138,0) 78%);
+    box-shadow:0 0 9px 2px rgba(255,228,180,.5), 0 0 20px 6px rgba(240,194,120,.2);
+    will-change:left;opacity:0;transition:opacity .6s ease;
+}
+.bar .comet::before{ /* 彗尾 */
+    content:'';position:absolute;top:50%;right:5px;
+    transform:translateY(-50%);
+    width:168px;height:6px;border-radius:3px;
+    background:linear-gradient(270deg, rgba(255,255,250,.96) 0%, rgba(255,246,218,.62) 26%, rgba(255,222,166,.22) 58%, rgba(255,206,132,0) 100%);
+    filter:blur(1.8px);
+}
+.bar::after{ /* 轨道流光，仅播放时 */
+    content:'';position:absolute;left:0;top:0;right:0;bottom:0;
+    border-radius:2px;pointer-events:none;
+    background-image:linear-gradient(90deg, rgba(255,240,210,0), rgba(255,240,210,.34) 50%, rgba(255,240,210,0));
+    background-size:36% 100%;background-repeat:no-repeat;
+    background-position:-40% 0;
+    opacity:0;transition:opacity .7s ease;
+}
+.stage.running .bar::after{opacity:1;animation:flow 3.6s linear infinite}
+@keyframes flow{0%{background-position:-40% 0}100%{background-position:142% 0}}
+.stage.running .comet{opacity:1;animation:cometPulse 2.2s ease-in-out infinite}
+@keyframes cometPulse{
+    0%,100%{box-shadow:0 0 9px 2px rgba(255,228,180,.5), 0 0 20px 6px rgba(240,194,120,.18)}
+    50%{box-shadow:0 0 14px 3px rgba(255,240,205,.75), 0 0 32px 11px rgba(240,194,120,.3)}
 }
 
-/* ========== 黑胶唱片与进度环 ========== */
-.vinyl-wrapper {
-    position: relative; border-radius: 50%;
-    background: conic-gradient(var(--progress-red) 0deg, transparent 0deg);
-    display: flex; justify-content: center; align-items: center;
-    box-shadow: 0 10px 35px rgba(0,0,0,0.45);
-    transition: background 0.1s linear;
+.hint{
+    margin-top:2.1em;display:inline-block;
+    font-size:clamp(11px,1.02vw,14px);letter-spacing:.16em;
+    color:rgba(240,222,188,.82);
+    padding:.5em 1.05em;
+    background:rgba(22,13,5,.42);
+    border:1px solid rgba(226,198,148,.13);
+    border-radius:999px;
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    text-shadow:0 1px 12px rgba(0,0,0,.9);
+    transition:opacity .8s ease;
 }
+.stage.running .hint{opacity:0;pointer-events:none}
 
-.vinyl-disc {
-    width: 94%; height: 94%; border-radius: 50%;
-    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.06) 0%, transparent 40%),
-                repeating-radial-gradient(#111 0, #111 2px, #1a1a1a 3px, #1a1a1a 4px);
-    display: flex; justify-content: center; align-items: center;
-    box-shadow: 0 0 20px rgba(0,0,0,0.85);
+/* ============ 左下：品牌标识 ============ */
+.brand{
+    position:absolute;left:5.2vw;top:4.1vh;z-index:6;
+    display:flex;align-items:center;gap:.9em;
+    font-size:clamp(9px,1vw,13px);letter-spacing:.42em;text-transform:uppercase;
+    color:rgba(232,212,176,.74);
+    padding:.62em 1.15em .58em .95em;
+    border-radius:2px;
+    background:rgba(6,5,4,.52);
+    border:1px solid rgba(226,198,148,.10);
+    backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);
+    text-shadow:0 1px 16px rgba(0,0,0,.92), 0 0 5px rgba(0,0,0,.8);
 }
-
-/* 唱片中心红色标签 */
-.vinyl-label {
-    width: 35%; height: 35%; 
-    background: var(--label-red); 
-    border-radius: 50%;
-    display: flex; flex-direction: column; justify-content: center; align-items: center;
-    color: #fff; 
-    box-shadow: inset 0 0 15px rgba(0,0,0,0.6); 
-    border: 2px solid #fff;
-    position: relative; 
-    overflow: hidden; 
-    text-align: center; 
-    line-height: 1.2;
+.brand .dot{
+    width:5px;height:5px;border-radius:50%;background:#d8b271;
+    box-shadow:0 0 10px 2px rgba(216,178,113,.55);
+    flex:0 0 auto;
 }
+.brand.on .dot{animation:pulse 2.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.45;box-shadow:0 0 6px 1px rgba(216,178,113,.35)}50%{opacity:1;box-shadow:0 0 14px 3px rgba(216,178,113,.7)}}
 
-/* 动态文字样式 - 字号放大4px */
-.label-text { 
-    font-weight: bold; 
-    white-space: nowrap; 
-    font-size: clamp(12px, 2.5vmin, 28px); 
-    max-width: 90%;
-    overflow: hidden;
-    text-overflow: ellipsis;
+/* ============ 右侧：三个大键，占满整列高度 ============ */
+.controls{
+    position:absolute;right:1.8vw;top:0;bottom:0;z-index:8;
+    padding:1.8vh 0;
+    display:flex;flex-direction:column;gap:1.5vh;
 }
-
-.vinyl-center-hole {
-    position: absolute; width: 12%; height: 12%; background: #111; border-radius: 50%;
-    box-shadow: inset 1px 1px 3px rgba(255,255,255,0.3);
-    z-index: 2;
+.btn{
+    position:relative;flex:1 1 0;min-height:0;
+    width:clamp(96px,8.4vw,148px);
+    border-radius:999px;cursor:pointer;outline:none;
+    border:1px solid rgba(228,200,150,.26);
+    background:
+        radial-gradient(120% 130% at 32% 16%, rgba(76,58,38,.52) 0%, rgba(26,18,11,.62) 58%, rgba(12,9,6,.74) 100%);
+    backdrop-filter:blur(9px) saturate(1.15);
+    -webkit-backdrop-filter:blur(9px) saturate(1.15);
+    color:#f2e4c6;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:
+        0 10px 28px rgba(0,0,0,.45),
+        inset 0 1px 0 rgba(255,246,228,.16),
+        inset 0 -1px 0 rgba(0,0,0,.5);
+    transition:transform .16s ease, border-color .2s ease, box-shadow .2s ease, background .2s ease;
 }
+.btn span{display:flex;align-items:center;justify-content:center}
+.btn svg{width:clamp(34px,3.4vw,56px);height:clamp(34px,3.4vw,56px);display:block}
+.btn:hover{
+    border-color:rgba(240,214,164,.55);
+    box-shadow:
+        0 14px 34px rgba(0,0,0,.55),
+        0 0 0 1px rgba(240,214,164,.12),
+        inset 0 1px 0 rgba(255,248,232,.26);
+}
+.btn:active,.btn.pressed{transform:scale(.985)}
+.btn.play::after{
+    content:'';position:absolute;inset:-3px;border-radius:inherit;
+    border:1px solid rgba(234,201,140,0);
+    transition:border-color .5s ease;
+}
+.btn.play.playing::after{
+    border-color:rgba(234,201,140,.34);
+    animation:breathe 3.2s ease-in-out infinite;
+}
+@keyframes breathe{
+    0%,100%{box-shadow:0 0 0 0 rgba(234,201,140,.14)}
+    50%{box-shadow:0 0 24px 5px rgba(234,201,140,.22)}
+}
+.btn .icon-pause{display:none}
+.btn.play.playing .icon-play{display:none}
+.btn.play.playing .icon-pause{display:flex}
 
-/* ========== 按钮内图标精致化 ========== */
-.btn-icon { width: 52%; height: 52%; display: flex; justify-content: center; align-items: center; }
-.btn-icon svg { width: 100%; height: 100%; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.15)); }
-
-.icon-theme { color: rgba(80, 80, 80, 0.85); }
-.icon-play { color: rgba(204, 51, 51, 0.9); }
-.icon-next { color: rgba(80, 80, 80, 0.85); }
-
-body.dark-mode .icon-theme, body.dark-mode .icon-next { color: rgba(200, 200, 200, 0.85); }
-body.dark-mode .icon-play { color: rgba(255, 68, 68, 0.9); }
-
-/* 悬停时图标轻微增强亮度 */
-.ctrl-btn:hover .btn-icon { filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2)); transform: scale(1.02); transition: all 0.2s ease; }
-.ctrl-btn:active .btn-icon { transform: scale(0.96); }
-
-/* 暂停图标默认隐藏 */
-.icon-pause { display: none; color: rgba(204, 51, 51, 0.9); }
-body.dark-mode .icon-pause { color: rgba(255, 68, 68, 0.9); }
-
-.playing .icon-play { display: none; }
-.playing .icon-pause { display: block; }
+/* ============ 小屏 ============ */
+@media (max-width:760px){
+    .meta{left:7vw;bottom:17vh}
+    .hint{margin-top:1.2em;font-size:10.5px;letter-spacing:.12em;padding:.5em .95em}
+    .brand{left:7vw;top:4.2vh;font-size:9.5px;letter-spacing:.28em}
+    .controls{right:3vw;padding:1.8vh 0;gap:1.3vh}
+    .btn{width:clamp(66px,16vw,96px)}
+    .btn svg{width:clamp(26px,5.6vw,34px);height:clamp(26px,5.6vw,34px)}
+}
+@media (orientation:portrait){
+    .stage{--vs:1.02}
+    video{object-position:34% 40%}
+    .stage.running{--vs:1.07}
+    .meta{left:7vw;bottom:25vh}
+    .hint{margin-top:1.65em;font-size:10.5px;letter-spacing:.1em;padding:.48em .9em}
+    .brand{left:7vw;top:4.6vh;font-size:9.5px;letter-spacing:.24em}
+    .controls{left:0;right:0;top:auto;bottom:0;height:auto;padding:0 4.5vw 3.2vh;flex-direction:row;gap:3vw}
+    .btn{flex:1 1 0;width:auto;height:clamp(74px,12.5vh,108px)}
+    .btn svg{width:clamp(28px,7vw,40px);height:clamp(28px,7vw,40px)}
+}
 </style>
 </head>
-<body class="light-mode">
+<body>
 
-<div class="glass-base"></div>
+<div class="stage" id="stage">
+    <video id="bg" muted loop playsinline preload="auto" poster="data:image/jpeg;base64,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">
+        <source src="changpian.mp4" type="video/mp4">
+        <source src="https://aka.doubaocdn.com/s/nMBUMpV83U" type="video/mp4">
+    </video>
 
-<div class="main-container">
-    <!-- 左列/上行：唱片区域 -->
-    <div class="vinyl-section">
-        <div class="vinyl-wrapper" id="progressRing">
-            <div class="vinyl-disc" id="vinylDisc">
-                <div class="vinyl-label">
-                    <!-- 动态歌曲信息 -->
-                    <div class="label-text" id="labelSongName">HellYell</div>
-                    <div class="label-text" id="labelArtistName">Radio</div>
-                    <div class="vinyl-center-hole"></div>
-                </div>
-            </div>
-        </div>
+    <div class="veil"></div>
+    <div class="grain"></div>
+    <div class="floor"></div>
+    <div class="warm"></div>
+
+    <div class="brand" id="brand"><span class="dot"></span>HellYell Radio · Vinyl</div>
+
+    <div class="meta">
+        <div class="artist" id="artistName">HellYell Radio</div>
+        <h1 class="song" id="songName">欢迎收听</h1>
+        <div class="bar"><i class="fill" id="progressBar"></i><b class="comet" id="comet"></b></div>
+        <div class="hint" id="hint">轻按 ▶ 让唱片转起来</div>
     </div>
 
-    <!-- 右列/下行：控制按钮区域 - 透明精致风格，横屏各占1/3高度，竖屏各占1/3宽度 -->
-    <div class="controls-section">
-        <!-- 切换深浅模式 -->
-        <button class="ctrl-btn" id="themeBtn">
-            <div class="btn-icon icon-theme" id="themeIconContainer">
-                <!-- 月亮 SVG -->
-                <svg viewBox="0 0 100 100" fill="currentColor"><path d="M50,10 A40,40 0 1,0 85,75 A35,35 0 0,1 50,10 Z"/></svg>
-            </div>
+    <nav class="controls">
+        <button class="btn" id="themeBtn" aria-label="切换深浅模式">
+            <span id="themeIconContainer">
+                <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M50 12a38 38 0 1 0 32 58 30 30 0 0 1-32-58z" transform="translate(5 0)"/></svg>
+            </span>
         </button>
-        
-        <!-- 播放/暂停 -->
-        <button class="ctrl-btn" id="playBtn">
-            <div class="btn-icon icon-play" id="playIcon">
-                <svg viewBox="0 0 100 100" fill="currentColor"><polygon points="30,20 80,50 30,80"/></svg>
-            </div>
-            <div class="btn-icon icon-pause" id="pauseIcon">
-                <svg viewBox="0 0 100 100" fill="currentColor"><rect x="25" y="20" width="18" height="60" rx="4"/><rect x="57" y="20" width="18" height="60" rx="4"/></svg>
-            </div>
+        <button class="btn play" id="playBtn" aria-label="播放或暂停">
+            <span class="icon-play">
+                <svg viewBox="0 0 100 100" fill="currentColor"><path d="M34 18 82 50 34 82z" transform="translate(6 0)"/></svg>
+            </span>
+            <span class="icon-pause">
+                <svg viewBox="0 0 100 100" fill="currentColor"><rect x="28" y="18" width="15" height="64" rx="2"/><rect x="57" y="18" width="15" height="64" rx="2"/></svg>
+            </span>
         </button>
-        
-        <!-- 下一首 -->
-        <button class="ctrl-btn" id="nextBtn">
-            <div class="btn-icon icon-next">
-                <svg viewBox="0 0 100 100" fill="currentColor"><polygon points="20,20 55,50 20,80"/><rect x="65" y="20" width="15" height="60" rx="3"/></svg>
-            </div>
+        <button class="btn" id="nextBtn" aria-label="下一首">
+            <svg viewBox="0 0 100 100" fill="currentColor"><path d="M24 18 58 50 24 82z" transform="translate(2 0)"/><rect x="62" y="18" width="13" height="64" rx="2"/></svg>
         </button>
-    </div>
+    </nav>
+
 </div>
 
 <script>
-// ========== 音频核心逻辑 ==========
+
+/* ============================================================
+   音乐逻辑（与线上 2.html 完全一致，仅界面层重做）
+   ============================================================ */
 const audio = new Audio();
-audio.preload = "auto";
+audio.preload = 'auto';
+
 let allSongs = [];
 let currentSong = null;
 let isPlaying = false;
@@ -354,109 +328,307 @@ let normalCount = 0;
 let hasStarted = false;
 let isSwitching = false;
 let loadTimer = null;
-let volume = 1.0;
-const promoSong = { name: "HellYell Radio - 欢迎收听", url: "https://radio.hellyell.com/hy.mp3" };
-const BUFFER_TIMEOUT = 30000;
+const volume = 1.0;
 
-// ========== UI 元素引用 ==========
-const vinylDisc = document.getElementById('vinylDisc');
-const progressRing = document.getElementById('progressRing');
+const promoSong = { name: 'HellYell Radio - 欢迎收听', url: 'https://radio.hellyell.com/hy.mp3' };
+const BUFFER_TIMEOUT = 30000;
+const USE_LOCAL_DATA = false;
+
+const stage = document.getElementById('stage');
+const brand = document.getElementById('brand');
+const songNameEl = document.getElementById('songName');
+const artistNameEl = document.getElementById('artistName');
+const progressBar = document.getElementById('progressBar');
+const comet = document.getElementById('comet');
 const playBtn = document.getElementById('playBtn');
 const themeBtn = document.getElementById('themeBtn');
 const nextBtn = document.getElementById('nextBtn');
 const themeIconContainer = document.getElementById('themeIconContainer');
-const labelSongNameEl = document.getElementById('labelSongName');
-const labelArtistNameEl = document.getElementById('labelArtistName');
+const bgVideo = document.getElementById('bg');
 
-// ========== 拟物化特效逻辑 ==========
+/* ============================================================
+   磁带视频：静音、暂停在首帧，播放时才转动
+   ============================================================ */
+bgVideo.muted = true;
+bgVideo.loop = true;
+bgVideo.pause();
+
+function tapeRun(on) {
+    if (on) {
+        stage.classList.add('running');
+        brand.classList.add('on');
+        bgVideo.play().catch(function () {});
+    } else {
+        stage.classList.remove('running');
+        brand.classList.remove('on');
+        bgVideo.pause();
+    }
+}
+
+/* 首次可以绘帧后停在第 1 帧，避免黑屏 */
+bgVideo.addEventListener('loadeddata', function () {
+    try { bgVideo.pause(); } catch (e) {}
+});
+bgVideo.addEventListener('canplay', function () {
+    if (!isPlaying) { try { bgVideo.pause(); } catch (e) {} }
+});
+
+/* ============================================================
+   进度：只驱动进度条与角速度显示
+   ============================================================ */
+let dispT = 0;
+let lastTs = 0;
+let lastRateTs = 0;
+
+function frame(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(60, ts - lastTs);
+    lastTs = ts;
+
+    let target = 0;
+    if (audio.duration && isFinite(audio.duration) && audio.duration > 0) {
+        target = Math.min(1, Math.max(0, audio.currentTime / audio.duration));
+    }
+    dispT += (target - dispT) * Math.min(1, dt * 0.012);
+    progressBar.style.transform = 'scaleX(' + dispT.toFixed(4) + ')';
+    if (comet) comet.style.left = (dispT * 100).toFixed(2) + '%';
+
+    /* 卷轴转速随进度轻微变化，越往后转得越"满" */
+    if (isPlaying && ts - lastRateTs > 450) {
+        lastRateTs = ts;
+        try {
+            const r = 0.94 + dispT * 0.20;
+            if (Math.abs(bgVideo.playbackRate - r) > 0.01) bgVideo.playbackRate = r;
+        } catch (e) {}
+    }
+    requestAnimationFrame(frame);
+}
+
+/* ============================================================
+   声音合成（按键声 / 起播声 / 倒带声）
+   ============================================================ */
+let actx = null, noiseBuf = null;
+
+function getCtx() {
+    if (!actx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        actx = new AC();
+    }
+    if (actx.state === 'suspended') { try { actx.resume(); } catch (e) {} }
+    return actx;
+}
+function getNoise(ctx) {
+    if (!noiseBuf) {
+        const dur = 0.05;
+        noiseBuf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dur), ctx.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) {
+            const p = i / d.length;
+            d[i] = (Math.random() * 2 - 1) * Math.pow(1 - p, 3.2);
+        }
+    }
+    return noiseBuf;
+}
+function keySound(up) {
+    try {
+        const ctx = getCtx(); if (!ctx) return;
+        const t = ctx.currentTime;
+
+        const osc = ctx.createOscillator();
+        const og = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(up ? 195 : 150, t);
+        osc.frequency.exponentialRampToValueAtTime(up ? 90 : 56, t + 0.055);
+        og.gain.setValueAtTime(up ? 0.045 : 0.085, t);
+        og.gain.exponentialRampToValueAtTime(0.0006, t + 0.085);
+        osc.connect(og); og.connect(ctx.destination);
+        osc.start(t); osc.stop(t + 0.09);
+
+        const src = ctx.createBufferSource();
+        src.buffer = getNoise(ctx);
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = up ? 2450 : 1650;
+        bp.Q.value = 1.4;
+        const ng = ctx.createGain();
+        ng.gain.value = up ? 0.085 : 0.15;
+        src.connect(bp); bp.connect(ng); ng.connect(ctx.destination);
+        src.start(t);
+    } catch (e) {}
+}
 function playStartSound() {
     try {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContext) return;
-        const ctx = new AudioContext();
+        const ctx = getCtx(); if (!ctx) return;
+        const t = ctx.currentTime;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(50, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(100, ctx.currentTime + 0.1);
-        gain.gain.setValueAtTime(0.05, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+        osc.frequency.setValueAtTime(50, t);
+        osc.frequency.exponentialRampToValueAtTime(100, t + 0.1);
+        gain.gain.setValueAtTime(0.05, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
         osc.connect(gain); gain.connect(ctx.destination);
-        osc.start(); osc.stop(ctx.currentTime + 0.3);
-    } catch(e) {}
+        osc.start(t); osc.stop(t + 0.3);
+    } catch (e) {}
+}
+function playRewindSound() {
+    try {
+        const ctx = getCtx(); if (!ctx) return;
+        const t = ctx.currentTime, dur = 0.5;
+        const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) {
+            const p = i / d.length;
+            d[i] = (Math.random() * 2 - 1) * 0.12 * Math.pow(1 - p, 0.85) * (0.55 + 0.45 * Math.sin(p * Math.PI * 46));
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const flt = ctx.createBiquadFilter();
+        flt.type = 'bandpass'; flt.frequency.value = 1700; flt.Q.value = 0.9;
+        const g = ctx.createGain(); g.gain.value = 0.3;
+        src.connect(flt); flt.connect(g); g.connect(ctx.destination);
+        src.start(t);
+    } catch (e) {}
 }
 
-let rotationAngle = 0, lastTime = 0, speed = 0, animationFrameId;
-function startSpinLoop() {
-    function step(ts) {
-        if (!lastTime) lastTime = ts;
-        const delta = ts - lastTime; lastTime = ts;
-        if (isPlaying) { if (speed < 0.25) speed += 0.003; }
-        else { if (speed > 0) speed -= 0.003; else { speed = 0; cancelAnimationFrame(animationFrameId); return; } }
-        rotationAngle += speed * delta;
-        vinylDisc.style.transform = `rotate(${rotationAngle % 360}deg)`;
-        animationFrameId = requestAnimationFrame(step);
-    }
-    cancelAnimationFrame(animationFrameId); lastTime = 0; animationFrameId = requestAnimationFrame(step);
+/* ============================================================
+   倒带回卷过场
+   ============================================================ */
+function startRewind() {
+    if (!currentSong) return;
+    playRewindSound();
+    stage.classList.add('rewinding');
+    setTimeout(function () { stage.classList.remove('rewinding'); }, 560);
 }
 
-function updateProgressRing() {
-    if (audio.duration && !isNaN(audio.duration)) {
-        const percent = (audio.currentTime / audio.duration) * 100;
-        progressRing.style.background = `conic-gradient(var(--progress-red) ${percent}%, transparent ${percent}%)`;
-    }
-}
+/* ============================================================
+   主题（深色=更暗的放映环境）
+   ============================================================ */
+const ICON_SUN = '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><circle cx="50" cy="50" r="19"/><path d="M50 8v12M50 80v12M8 50h12M80 50h12M20 20l8.5 8.5M71.5 71.5 80 80M20 80l8.5-8.5M71.5 28.5 80 20"/></svg>';
+const ICON_MOON = '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M50 12a38 38 0 1 0 32 58 30 30 0 0 1-32-58z" transform="translate(5 0)"/></svg>';
 
-// ========== 业务逻辑 ==========
 function setTheme(theme) {
     if (theme === 'dark') {
         document.body.classList.add('dark-mode');
         document.body.classList.remove('light-mode');
-        // 太阳 SVG
-        themeIconContainer.innerHTML = `<svg viewBox="0 0 100 100" fill="currentColor"><circle cx="50" cy="50" r="22"/><line x1="50" y1="8" x2="50" y2="20" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><line x1="50" y1="80" x2="50" y2="92" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><line x1="8" y1="50" x2="20" y2="50" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><line x1="80" y1="50" x2="92" y2="50" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><line x1="20" y1="20" x2="28" y2="28" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><line x1="72" y1="72" x2="80" y2="80" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><line x1="20" y1="80" x2="28" y2="72" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><line x1="72" y1="28" x2="80" y2="20" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>`;
+        themeIconContainer.innerHTML = ICON_SUN;
         localStorage.setItem('radioTheme', 'dark');
     } else {
         document.body.classList.remove('dark-mode');
         document.body.classList.add('light-mode');
-        // 月亮 SVG
-        themeIconContainer.innerHTML = `<svg viewBox="0 0 100 100" fill="currentColor"><path d="M50,10 A40,40 0 1,0 85,75 A35,35 0 0,1 50,10 Z"/></svg>`;
+        themeIconContainer.innerHTML = ICON_MOON;
         localStorage.setItem('radioTheme', 'light');
     }
 }
-function toggleTheme() { setTheme(document.body.classList.contains('dark-mode') ? 'light' : 'dark'); }
+function toggleTheme() {
+    setTheme(document.body.classList.contains('dark-mode') ? 'light' : 'dark');
+}
 
-function updateUINew(song) {
+/* ============================================================
+   界面更新
+   ============================================================ */
+/* ============================================================
+   标题自适应：歌名宽度 = 可用宽度 × 62%（黄金分割留白）
+   ============================================================ */
+const TITLE_RATIO = 0.62;
+const SONG_MIN = 26;
+const SONG_MAX = 188;
+let probeEl = null;
+let fitTimer = null;
+
+function textWidthAt100(text) {
+    if (!probeEl) {
+        probeEl = document.createElement('span');
+        probeEl.style.cssText = 'position:fixed;left:-99999px;top:0;white-space:nowrap;visibility:hidden;pointer-events:none;';
+        document.body.appendChild(probeEl);
+    }
+    probeEl.style.fontFamily = '"Huiwen-mincho","Noto Serif SC","Songti SC",Georgia,serif';
+    probeEl.style.fontWeight = '400';
+    probeEl.style.fontSize = '100px';
+    probeEl.style.letterSpacing = '0.005em';
+    probeEl.textContent = text || '';
+    return probeEl.getBoundingClientRect().width || 1;
+}
+
+function fitTitle() {
+    if (!songNameEl || !artistNameEl) return;
+    const metaEl = document.querySelector('.meta');
+    if (!metaEl) return;
+
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const portrait = vh > vw;
+    let target;
+
+    if (portrait) {
+        target = vw * TITLE_RATIO;                        /* 竖版：整页宽的 62% */
+    } else {
+        const ctrl = document.querySelector('.controls');
+        const cr = ctrl ? ctrl.getBoundingClientRect() : { left: vw };
+        const leftOff = metaEl.getBoundingClientRect().left || vw * 0.07;
+        const avail = cr.left - leftOff - vw * 0.045;      /* 到按钮左侧，再留一点呼吸 */
+        target = Math.max(180, avail * TITLE_RATIO);
+    }
+
+    metaEl.style.width = Math.ceil(target) + 'px';
+
+    /* 留 1.5% 余量，避免亚像素累积触发省略号 */
+    const fsRaw = 100 * target * 0.985 / textWidthAt100(songNameEl.textContent);
+    const fs = Math.max(SONG_MIN, Math.min(SONG_MAX, fsRaw));
+    songNameEl.style.fontSize = fs.toFixed(1) + 'px';
+
+    const afs = Math.max(16, Math.min(54, fs * 0.34));
+    artistNameEl.style.fontSize = afs.toFixed(1) + 'px';
+}
+
+window.addEventListener('resize', function () {
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(fitTitle, 110);
+});
+window.addEventListener('orientationchange', function () {
+    setTimeout(fitTitle, 240);
+});
+
+function updateUI(song) {
     const parts = song.name.split(' - ');
     const singer = parts[0] || '';
     const music = parts.slice(1).join(' - ') || song.name;
-    
-    document.title = `${music} - ${singer}`;
-    
-    // 更新唱片中心文字
-    if (labelSongNameEl) labelSongNameEl.innerText = music;
-    if (labelArtistNameEl) labelArtistNameEl.innerText = singer;
+
+    document.title = music + ' - ' + singer;
+    if (songNameEl) songNameEl.innerText = music;
+    if (artistNameEl) artistNameEl.innerText = singer;
+    fitTitle();
 }
 
-function playSong(song, autoPlay = true) {
+/* ============================================================
+   播放调度
+   ============================================================ */
+function playSong(song, autoPlay) {
     if (isSwitching) return;
     isSwitching = true;
     clearLoadTimer();
-    currentSong = song;
-    updateUINew(song);
     audio.pause();
+    startRewind();
+
+    currentSong = song;
+    updateUI(song);
     audio.src = song.url;
     audio.volume = volume;
-    
+
     if (autoPlay && isPlaying) {
-        loadTimer = setTimeout(() => { if (isPlaying && !isSwitching) nextSong(); }, BUFFER_TIMEOUT);
-        audio.play().then(() => {
-            clearLoadTimer(); isSwitching = false;
-            startSpinLoop();
+        loadTimer = setTimeout(function () { if (isPlaying && !isSwitching) nextSong(); }, BUFFER_TIMEOUT);
+        audio.play().then(function () {
+            clearLoadTimer();
+            isSwitching = false;
             playBtn.classList.add('playing');
-        }).catch(() => { clearLoadTimer(); isSwitching = false; setTimeout(nextSong, 500); });
+        }).catch(function () {
+            clearLoadTimer();
+            isSwitching = false;
+            setTimeout(nextSong, 500);
+        });
     } else {
         isSwitching = false;
-        if (isPlaying) { startSpinLoop(); playBtn.classList.add('playing'); }
+        if (isPlaying) playBtn.classList.add('playing');
     }
 }
 
@@ -467,6 +639,7 @@ function nextSong() {
     if (next !== promoSong) normalCount++;
     playSong(next, isPlaying);
 }
+
 function getNextSong() {
     if (normalCount === 7) { normalCount = 0; return promoSong; }
     if (allSongs.length === 0) return promoSong;
@@ -475,54 +648,137 @@ function getNextSong() {
 
 function togglePlay() {
     if (isPlaying) {
-        audio.pause(); clearLoadTimer(); isPlaying = false;
+        audio.pause();
+        clearLoadTimer();
+        isPlaying = false;
         playBtn.classList.remove('playing');
+        tapeRun(false);
     } else {
-        isPlaying = true; playBtn.classList.add('playing');
+        isPlaying = true;
+        playBtn.classList.add('playing');
+        tapeRun(true);
         if (!hasStarted) {
-            hasStarted = true; normalCount = 0; playStartSound(); playSong(promoSong, true);
+            hasStarted = true;
+            normalCount = 0;
+            playStartSound();
+            playSong(promoSong, true);
         } else if (currentSong) {
             clearLoadTimer();
-            loadTimer = setTimeout(() => { if (isPlaying && !isSwitching) nextSong(); }, BUFFER_TIMEOUT);
-            audio.play().catch(() => { clearLoadTimer(); nextSong(); });
-            startSpinLoop();
-        } else { playStartSound(); playSong(promoSong, true); }
+            loadTimer = setTimeout(function () { if (isPlaying && !isSwitching) nextSong(); }, BUFFER_TIMEOUT);
+            audio.play().catch(function () { clearLoadTimer(); nextSong(); });
+        } else {
+            playStartSound();
+            playSong(promoSong, true);
+        }
     }
 }
-function clearLoadTimer() { if (loadTimer) { clearTimeout(loadTimer); loadTimer = null; } }
 
-// ========== 事件绑定与初始化 ==========
-playBtn.onclick = () => togglePlay();
-nextBtn.onclick = () => { if (!isSwitching) nextSong(); };
-themeBtn.onclick = () => toggleTheme();
+function clearLoadTimer() {
+    if (loadTimer) { clearTimeout(loadTimer); loadTimer = null; }
+}
 
-audio.addEventListener('ended', () => { if (!isSwitching && isPlaying) nextSong(); });
-audio.addEventListener('error', () => { if (!isSwitching && isPlaying) { clearLoadTimer(); nextSong(); } });
-audio.addEventListener('timeupdate', () => { if (isPlaying) updateProgressRing(); });
+/* ============================================================
+   按键
+   ============================================================ */
+function bindKey(btn, action) {
+    btn.addEventListener('pointerdown', function () {
+        keySound(false);
+        btn.classList.add('pressed');
+    });
+    btn.addEventListener('pointerup', function () {
+        keySound(true);
+        btn.classList.remove('pressed');
+    });
+    btn.addEventListener('pointerleave', function () { btn.classList.remove('pressed'); });
+    btn.addEventListener('pointercancel', function () { btn.classList.remove('pressed'); });
+    btn.addEventListener('click', action);
+}
 
-async function init() {
+bindKey(themeBtn, function () { toggleTheme(); });
+bindKey(playBtn, function () { togglePlay(); });
+bindKey(nextBtn, function () { if (!isSwitching) nextSong(); });
+
+audio.addEventListener('ended', function () { if (!isSwitching && isPlaying) nextSong(); });
+audio.addEventListener('error', function () { if (!isSwitching && isPlaying) { clearLoadTimer(); nextSong(); } });
+
+/* 切到后台时别让视频空转耗电 */
+document.addEventListener('visibilitychange', function () {
+    if (document.hidden && isPlaying) {
+        try { bgVideo.pause(); } catch (e) {}
+    } else if (!document.hidden && isPlaying) {
+        bgVideo.play().catch(function () {});
+    }
+});
+
+/* ============================================================
+   歌单（远程双 json，零维护）
+   ============================================================ */
+const SRC_HJ = 'https://radio.hellyell.com/huaijiu-musiclist.json';
+const SRC_QC = 'https://radio.hellyell.com/qiche-musiclist.json';
+
+function fetchList(url) {
+    return fetch(url, { cache: 'no-cache' }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+    });
+}
+
+function initSongs() {
+    if (USE_LOCAL_DATA) {
+        return fetchList('./data.json').catch(function () { return null; }).then(function (raw) {
+            return raw;
+        });
+    }
+    return Promise.all([fetchList(SRC_HJ), fetchList(SRC_QC)]).then(function (arr) {
+        return [].concat(arr[0] || [], arr[1] || []);
+    });
+}
+
+function filterSongs(raw) {
+    return (raw || []).filter(function (item) {
+        if (!item || !item.name || !item.url) return false;
+        const singer = item.name.split(' - ')[0];
+        return singer !== 'HellYell 怀旧电台' && singer !== 'HellYell 汽车电台' &&
+               singer !== 'HellYell怀旧电台' && singer !== 'HellYell汽车电台' &&
+               item.url.indexOf('http') === 0;
+    });
+}
+
+/* ============================================================
+   初始化
+   ============================================================ */
+function init() {
+    if (hasStarted || currentSong || audio.currentSrc) return;
+
     const savedTheme = localStorage.getItem('radioTheme');
     if (savedTheme === 'dark') setTheme('dark'); else setTheme('light');
-    
-    try {
-        const [hj, qc] = await Promise.all([
-            fetch('https://radio.hellyell.com/huaijiu-musiclist.json').then(r => r.json()),
-            fetch('https://radio.hellyell.com/qiche-musiclist.json').then(r => r.json())
-        ]);
-        const all = [...hj, ...qc];
-        allSongs = all.filter(item => {
-            const singer = item.name.split(' - ')[0];
-            return singer !== 'HellYell 怀旧电台' && singer !== 'HellYell 汽车电台' &&
-                   singer !== 'HellYell怀旧电台' && singer !== 'HellYell汽车电台' &&
-                   item.url && item.url.startsWith('http');
-        });
-    } catch(e) { allSongs = []; }
-    
-    updateUINew(promoSong);
-    hasStarted = false; isPlaying = false; currentSong = null; normalCount = 0; audio.volume = volume;
+
+    requestAnimationFrame(frame);
+
+    updateUI(promoSong);
+    hasStarted = false;
+    isPlaying = false;
+    currentSong = null;
+    normalCount = 0;
+    audio.volume = volume;
     playBtn.classList.remove('playing');
+    tapeRun(false);
+
+    initSongs()
+        .then(function (raw) { allSongs = filterSongs(raw); })
+        .catch(function () {
+            return fetchList('./data.json')
+                .then(function (raw) { allSongs = filterSongs(raw); })
+                .catch(function () { allSongs = []; });
+        });
+
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(function () { fitTitle(); updateUI(currentSong || promoSong); });
+    }
 }
+
 window.onload = init;
+
 </script>
 </body>
 </html>
