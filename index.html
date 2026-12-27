@@ -766,27 +766,11 @@ body.admin .st-edit,body.admin .st-del{display:inline-grid!important}
     <div class="sb-rail" id="sbRail" aria-hidden="true"><i class="sb-thumb" id="sbThumb"></i></div>
     <div class="panel-foot">
       <a href="https://t.me/tansuo" target="_blank" rel="noopener">联系站长</a>
-      <button class="foot-admin" id="adminEntry" type="button">站点管理</button>
+      <a class="foot-admin" href="./admin.html" title="进入独立管理页">站点管理</a>
       <span class="panel-note">仅供学习研究与个人收听</span>
     </div>
   </aside>
 </main>
-
-<!-- 管理员登录 -->
-<div class="adlg" id="adminDlg" aria-hidden="true">
-  <div class="adlg-card">
-    <div class="adlg-title">站点管理登录</div>
-    <p class="adlg-tip">
-      填入 GitHub Personal Access Token（Fine-grained，只授权 <code>chenmo77/radio</code> 一个仓库，权限勾选 <b>Contents: Read and write</b>）。
-      Token 只保存在本机浏览器，不会上传到任何第三方。
-    </p>
-    <input id="adminToken" type="password" placeholder="github_pat_..." autocomplete="off" spellcheck="false">
-    <div class="adlg-foot">
-      <button class="adlg-btn ghost" id="adminCancel" type="button">取消</button>
-      <button class="adlg-btn primary" id="adminLogin" type="button">登录</button>
-    </div>
-  </div>
-</div>
 
 <div class="toast" id="toast"></div>
 <audio id="audio" preload="none"></audio>
@@ -912,7 +896,6 @@ async function loadData(){
   }
   build();
   renderAll();
-  if(token) verifyToken(true);
 }
 
 /* ============ 筛选 ============ */

@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>站点管理 · HellYell 电台</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23231a12'/><circle cx='50' cy='50' r='26' fill='none' stroke='%23e0b77a' stroke-width='7'/></svg>">
+<style>
+:root{
+  --bg:#13100c; --bg2:#191410; --panel:#1e1813; --panel2:#241d16;
+  --line:rgba(206,175,132,.20); --line2:rgba(206,175,132,.36);
+  --ink:#f0e6d6; --ink2:#cbbca5; --muted:#93836c;
+  --gold:#e0b77a; --gold2:#c69a5f; --green:#7fbf8f; --red:#c0503e;
+  --r:12px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{display:flex;flex-direction:column;overflow:hidden}
+body{margin:0;background:
+   radial-gradient(120% 90% at 50% -20%,#241c14 0%,#13100c 60%) fixed,var(--bg);
+   color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+   -webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button,input,select{font:inherit;color:inherit}
+::selection{background:rgba(224,183,122,.28)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:linear-gradient(#4a3b2b,#2e241a);border-radius:9px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-track{background:transparent}
+
+/* 顶部 */
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:14px;padding:12px 20px;
+  background:linear-gradient(180deg,rgba(25,20,16,.98),rgba(19,16,12,.92));
+  border-bottom:1px solid var(--line);backdrop-filter:blur(10px)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand .mk{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;
+  background:linear-gradient(160deg,#3a2c1f,#211811);border:1px solid var(--line2);
+  box-shadow:inset 0 1px 0 rgba(255,229,190,.18)}
+.brand .mk svg{width:16px;height:16px}
+.brand b{font-size:15px;letter-spacing:.4px;white-space:nowrap}
+.brand .sub{color:var(--muted);font-size:12px;white-space:nowrap}
+.top .sp{flex:1}
+.pill{font-size:12px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--ink2);white-space:nowrap}
+.pill.warn{color:#f0cf9a;border-color:rgba(224,183,122,.5);background:rgba(224,183,122,.10)}
+.pill.ok{color:#a9d8b6;border-color:rgba(127,191,143,.45);background:rgba(127,191,143,.10)}
+.btn{border:1px solid var(--line2);background:linear-gradient(180deg,#2b231a,#201a14);color:var(--ink);
+  padding:8px 14px;border-radius:10px;cursor:pointer;white-space:nowrap;transition:.16s;box-shadow:0 1px 0 rgba(255,240,220,.06) inset}
+.btn:hover{border-color:rgba(224,183,122,.6);color:#fff}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.primary{background:linear-gradient(180deg,#e8c391,#c99a5d);color:#26200f;border-color:rgba(255,226,180,.6);font-weight:600}
+.btn.primary:hover{filter:brightness(1.05);color:#221c0d}
+.btn.ghost{background:none}
+
+/* 主体：左导航 + 右表格 */
+.wrap{flex:1;min-height:0;display:grid;grid-template-columns:236px minmax(0,1fr);gap:16px;padding:16px 20px 10px;
+  align-items:stretch}
+.side{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto;align-self:start;max-height:100%}
+.side h3{margin:2px 0 4px;font-size:12px;letter-spacing:.16em;color:var(--muted);font-weight:600;padding:0 10px}
+.side .item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:10px;
+  border:1px solid transparent;cursor:pointer;color:var(--ink2);transition:.15s}
+.side .item:hover{background:rgba(255,255,255,.03);color:var(--ink)}
+.side .item.on{background:linear-gradient(180deg,rgba(224,183,122,.16),rgba(224,183,122,.06));
+  border-color:rgba(224,183,122,.42);color:#fff}
+.side .item .dot{width:7px;height:7px;border-radius:50%;flex:none}
+.side .item .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side .item .ct{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.side .sep{height:1px;background:var(--line);margin:6px 10px}
+.side .tip{font-size:12px;color:var(--muted);line-height:1.6;padding:6px 10px}
+.side .tip kbd{font:inherit;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:5px;padding:0 4px}
+
+.main{min-width:0;min-height:0;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.searchbox{position:relative;flex:1 1 260px;min-width:200px}
+.searchbox input{width:100%;padding:9px 34px 9px 34px;border-radius:10px;border:1px solid var(--line);
+  background:#171310;color:var(--ink);outline:none}
+.searchbox input:focus{border-color:rgba(224,183,122,.6);box-shadow:0 0 0 3px rgba(224,183,122,.10)}
+.searchbox .ic{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:13px}
+.searchbox .k{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--muted);
+  border:1px solid var(--line);border-radius:5px;padding:0 5px}
+.sel{padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:#171310;cursor:pointer}
+
+.tablewrap{flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--panel)}
+.head-row,.row{display:grid;grid-template-columns:44px 26px minmax(150px,1.1fr) minmax(220px,2.2fr) 58px 88px 74px;
+  align-items:center;gap:8px;padding:0 10px}
+.head-row{height:38px;background:var(--panel2);border-bottom:1px solid var(--line);
+  font-size:12px;color:var(--muted);letter-spacing:.04em}
+.rows{flex:1;min-height:0;overflow:auto}
+.row{min-height:44px;border-bottom:1px solid rgba(206,175,132,.10);transition:.12s}
+.row:hover{background:rgba(255,255,255,.025)}
+.row:last-child{border-bottom:0}
+.row .num{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right;padding-right:2px}
+.row .hd{cursor:grab;color:#6f6151;text-align:center;font-size:15px;line-height:1;user-select:none}
+.row .hd:active{cursor:grabbing}
+.row input.t{width:100%;padding:6px 8px;border-radius:7px;border:1px solid transparent;background:transparent;outline:none;
+  text-overflow:ellipsis}
+.row input.t:hover{border-color:var(--line);background:rgba(255,255,255,.03)}
+.row input.t:focus{border-color:rgba(224,183,122,.6);background:#141110;box-shadow:0 0 0 2px rgba(224,183,122,.10)}
+.row input.url{font-size:12.5px;color:var(--ink2);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.row .hls{display:flex;justify-content:center}
+.row .hls input{appearance:none;-webkit-appearance:none;width:17px;height:17px;border-radius:5px;cursor:pointer;
+  border:1px solid rgba(206,175,132,.42);background:#191410;position:relative;transition:.15s}
+.row .hls input:checked{background:linear-gradient(180deg,#e8c391,#c99a5d);border-color:rgba(255,226,180,.7)}
+.row .hls input:checked::after{content:"";position:absolute;left:5px;top:1.5px;width:5px;height:9px;
+  border:2px solid #2a2110;border-top:0;border-left:0;transform:rotate(42deg)}
+.row .tag{font-size:13px}
+.row .act{display:flex;align-items:center;gap:4px;justify-content:flex-end}
+.row .act a,.row .act button{border:0;background:none;color:var(--muted);cursor:pointer;padding:5px 6px;border-radius:6px;line-height:1}
+.row .act a:hover{color:var(--gold);background:rgba(224,183,122,.10)}
+.row .act button:hover{color:#ff9d8b;background:rgba(192,80,62,.14)}
+.row.dragging{opacity:.4}
+.row.over-before{box-shadow:inset 0 2px 0 var(--gold)}
+.row.over-after{box-shadow:inset 0 -2px 0 var(--gold)}
+.row.blank input.t{border-color:rgba(192,80,62,.5);background:rgba(192,80,62,.06)}
+
+.empty{padding:38px;text-align:center;color:var(--muted);font-size:13px}
+
+/* 分页 */
+.pager{flex:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 2px 2px;color:var(--ink2);font-size:13px}
+.pager .sp{flex:1}
+.pager button{min-width:34px;height:32px;border-radius:8px;border:1px solid var(--line);background:#191410;cursor:pointer}
+.pager button:hover:not(:disabled){border-color:rgba(224,183,122,.55)}
+.pager button.on{background:linear-gradient(180deg,#e8c391,#c99a5d);color:#241d10;border-color:rgba(255,226,180,.6);font-weight:600}
+.pager button:disabled{opacity:.35;cursor:not-allowed}
+.pager .info{color:var(--muted);margin-left:6px}
+
+/* 版本入口页 */
+.ver-row{display:grid;grid-template-columns:70px minmax(120px,1fr) minmax(200px,2fr) 90px;gap:8px;align-items:center;
+  padding:0 10px;min-height:50px;border-bottom:1px solid rgba(206,175,132,.10)}
+.ver-row input.t{width:100%;padding:6px 8px;border-radius:7px;border:1px solid rgba(206,175,132,.16);background:rgba(255,255,255,.02);outline:none;transition:.15s}
+.ver-row input.t:hover{border-color:var(--line)}
+.ver-row input.t:focus{border-color:rgba(224,183,122,.6);background:#141110}
+.ver-hero{font-size:18px;text-align:center}
+.vguide{margin-top:12px;padding:12px 14px;border:1px dashed rgba(206,175,132,.28);border-radius:10px;
+  font-size:12.5px;color:var(--ink2);line-height:1.8;background:rgba(255,255,255,.015)}
+.vguide code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:12px}
+.ver-list{flex:none;max-height:60vh;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+
+/* 底部保存条 */
+.savebar{flex:none;z-index:40;display:flex;align-items:center;gap:12px;
+  padding:12px 20px;background:linear-gradient(0deg,rgba(15,12,9,.98),rgba(19,16,12,.90));
+  border-top:1px solid var(--line);backdrop-filter:blur(10px)}
+.savebar .st{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2)}
+.savebar .st i{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px rgba(127,191,143,.7)}
+.savebar.dirty .st i{background:var(--gold);box-shadow:0 0 9px rgba(224,183,122,.7)}
+.savebar .sp{flex:1}
+.savebar .hint{font-size:12px;color:var(--muted)}
+
+/* 登录卡 */
+.gate{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;
+  background:radial-gradient(60% 60% at 50% 0%,rgba(60,46,30,.5),rgba(12,10,7,.94))}
+.gate .card{width:min(560px,100%);background:linear-gradient(180deg,#221b14,#191410);border:1px solid var(--line2);
+  border-radius:16px;padding:24px;box-shadow:0 24px 70px -20px rgba(0,0,0,.8)}
+.gate h2{margin:0 0 6px;font-size:19px;letter-spacing:.02em}
+.gate p{margin:0 0 14px;font-size:13px;color:var(--ink2);line-height:1.7}
+.gate code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:12px}
+.gate input{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#141110;outline:none}
+.gate input:focus{border-color:rgba(224,183,122,.6);box-shadow:0 0 0 3px rgba(224,183,122,.10)}
+.gate .foot{display:flex;align-items:center;gap:10px;margin-top:14px}
+.gate .err{color:#ff9d8b;font-size:13px;min-height:18px}
+.hidden{display:none!important}
+
+.toast{position:fixed;left:50%;bottom:86px;transform:translate(-50%,14px);z-index:80;opacity:0;pointer-events:none;
+  background:rgba(28,22,16,.97);border:1px solid var(--line2);color:var(--ink);padding:10px 16px;border-radius:10px;
+  font-size:13px;transition:.22s;max-width:80vw;text-align:center;box-shadow:0 12px 30px -12px rgba(0,0,0,.8)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:860px){
+  body{display:block;overflow:auto}
+  .top{gap:8px;padding:10px 12px}
+  #repoPill{display:none}
+  .top .btn{padding:7px 11px;font-size:13px}
+  .savebar{padding:10px 12px;gap:8px}
+  .savebar .hint{display:none}
+  .savebar .st{white-space:nowrap;font-size:12px}
+  .pager .info{font-size:12px}
+  .wrap{grid-template-columns:1fr;padding:12px 12px 0;display:grid}
+  .main{display:block}
+  .savebar{position:sticky;bottom:0}
+  .pager{padding-bottom:12px}
+  .side{position:static;flex-direction:row;overflow:auto;padding-bottom:4px;gap:8px}
+  .side h3,.side .tip,.side .sep{display:none}
+  .side .item{white-space:nowrap;padding:8px 12px}
+  .head-row{top:0}
+  .rows{max-height:none}
+  .head-row,.row{grid-template-columns:34px 20px minmax(0,1fr) 58px;grid-template-areas:"n h t a" "n h u a";align-items:center;row-gap:2px;padding:8px 10px}
+  .head-row{display:none}
+  .row .num{grid-area:n}.row .hd{grid-area:h}
+  .row input.name{grid-area:t}.row input.url{grid-area:u}
+  .row .hls,.row .tag{display:none}
+  .row .act{grid-area:a}
+  .top{padding:10px 12px;gap:8px}
+  .brand .sub{display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <span class="mk"><svg viewBox="0 0 24 24" fill="none" stroke="#e0b77a" stroke-width="1.6"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="M6 16.5c2-4 4-4 6 0M13.5 16.5c2-4 4-4 6 0" stroke-linecap="round"/></svg></span>
+    <b>HellYell 电台</b><span class="sub">· 站点管理</span>
+  </div>
+  <span class="pill" id="repoPill">chenmo77/radio</span>
+  <span class="pill" id="statePill">未登录</span>
+  <div class="sp"></div>
+  <a class="btn ghost" href="./index.html">查看站点</a>
+  <button class="btn" id="logoutBtn" type="button">退出</button>
+</header>
+
+<div class="wrap">
+  <nav class="side" id="side"></nav>
+
+  <section class="main">
+    <div class="bar" id="bar">
+      <div class="searchbox">
+        <span class="ic">⌕</span>
+        <input id="q" type="search" placeholder="搜电台名称、地址或标签" autocomplete="off" spellcheck="false">
+        <span class="k">/</span>
+      </div>
+      <button class="btn primary" id="addBtn" type="button">＋ 新增电台</button>
+      <select class="sel" id="perSel" title="每页条数">
+        <option value="25" selected>每页 25</option>
+        <option value="50">每页 50</option>
+        <option value="100">每页 100</option>
+      </select>
+    </div>
+
+    <div class="tablewrap" id="tableWrap">
+      <div class="head-row" id="headRow">
+        <span>#</span><span></span><span>电台名称</span><span>播放地址</span>
+        <span class="th-hls" style="text-align:center">HLS</span><span class="th-tag">标签</span><span style="text-align:right">操作</span>
+      </div>
+      <div class="rows" id="rows"></div>
+    </div>
+    <div class="pager" id="pager"></div>
+  </section>
+</div>
+
+<div class="savebar" id="savebar">
+  <div class="st"><i></i><span id="stText">已与线上同步</span></div>
+  <span class="sp"></span>
+  <span class="hint" id="hintText">改动先存本机草稿，点「保存并发布」才写入 GitHub</span>
+  <button class="btn" id="undoBtn" type="button" disabled>撤销</button>
+  <button class="btn primary" id="pubBtn" type="button" disabled>保存并发布</button>
+</div>
+
+<div class="gate" id="gate">
+  <div class="card">
+    <h2>连接仓库</h2>
+    <p>填一个 GitHub Personal Access Token（Fine-grained，只授权 <code>chenmo77/radio</code>，权限勾选 <b>Contents: Read and write</b>）。
+       Token 只存在这台设备的浏览器里，不经过任何第三方。</p>
+    <input id="tokenInput" type="password" placeholder="github_pat_..." autocomplete="off" spellcheck="false">
+    <div class="err" id="gateErr"></div>
+    <div class="foot">
+      <button class="btn primary" id="gateBtn" type="button">连接</button>
+      <button class="btn ghost" id="gateForget" type="button">清除已存 Token</button>
+      <span class="sp" style="flex:1"></span>
+      <a class="btn ghost" href="./index.html">返回站点</a>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= 基础 ================= */
+const GH={owner:'chenmo77',repo:'radio',path:'station.json'};
+const CATS={chinese:{name:'中文音乐',color:'#bf3b2b'},foreign:{name:'国际音乐',color:'#2f7f6f'},news:{name:'新闻综合',color:'#4a6fa5'}};
+const ORDER=['chinese','foreign','news'];
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const store={
+  get(k,d){try{const v=localStorage.getItem('hyradio:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem('hyradio:'+k,JSON.stringify(v))}catch(e){}}
+};
+
+const S={
+  token:store.get('pat','')||'',
+  branch:'main', sha:null,
+  stations:[], versions:[], updated:'',
+  base:'{}',
+  cur:'chinese', q:'', page:1, per:25,
+  busy:false
+};
+
+let toastTimer=null;
+function toast(msg){
+  const t=$('#toast'); t.textContent=msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('on'),2400);
+}
+
+/* ================= GitHub ================= */
+function b64encode(str){
+  const bytes=new TextEncoder().encode(str); let bin='';
+  for(let i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+function b64decode(b64){
+  const bin=atob(String(b64).replace(/\s/g,'')); const bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function ghErrMsg(j,status){
+  const m=(j&&j.message)||'';
+  if(status===401) return 'Token 无效或已过期，请重新生成';
+  if(status===403) return '没有写入权限：请确认 Token 勾选了 Contents: Read and write';
+  if(status===404) return '仓库或文件不存在，或 Token 没有该仓库权限';
+  if(status===409||status===422) return '线上内容已被别人更新，请刷新后重试';
+  return m||('请求失败（'+status+'）');
+}
+async function gh(path,opts){
+  const o=Object.assign({},opts);
+  o.headers=Object.assign({
+    'Accept':'application/vnd.github+json',
+    'Authorization':'Bearer '+S.token,
+    'X-GitHub-Api-Version':'2022-11-28'
+  },(opts&&opts.headers)||{});
+  const res=await fetch('https://api.github.com'+path,o);
+  let j=null; try{j=await res.json()}catch(e){}
+  if(!res.ok) throw new Error(ghErrMsg(j,res.status));
+  return j;
+}
+
+/* ================= 数据 ================= */
+function sig(){
+  return JSON.stringify({stations:S.stations,versions:S.versions});
+}
+function dirty(){ return sig()!==S.base; }
+function counts(){
+  const c={}; ORDER.forEach(k=>c[k]=0);
+  S.stations.forEach(s=>{ if(c[s.cat]!=null) c[s.cat]++ });
+  return c;
+}
+function normStations(arr){
+  return (Array.isArray(arr)?arr:[]).filter(s=>s&&s.cat).map(s=>({
+    name:String(s.name||''), url:String(s.url||''), cat:s.cat,
+    hls:!!s.hls, ...(s.p?{p:s.p}:{}), ...(s.f?{f:s.f}:{}),
+    ...(s.rec?{rec:true}:{}), ...(s.tag?{tag:String(s.tag)}:{})
+  }));
+}
+function normVersions(v){
+  return (Array.isArray(v)?v:[]).map(x=>({icon:String((x&&x.icon)||'🎵'),label:String((x&&x.label)||''),href:String((x&&x.href)||'')}));
+}
+
+async function loadFromGitHub(){
+  const repo=await gh(`/repos/${GH.owner}/${GH.repo}`);
+  S.branch=repo.default_branch||'main';
+  const f=await gh(`/repos/${GH.owner}/${GH.repo}/contents/${GH.path}?ref=${encodeURIComponent(S.branch)}`);
+  S.sha=f.sha;
+  let payload={};
+  try{ payload=JSON.parse(b64decode(f.content)); }catch(e){ throw new Error('station.json 解析失败'); }
+  const stations=normStations(Array.isArray(payload)?payload:payload.stations);
+  const versions=normVersions(payload&&payload.versions);
+  S.updated=(payload&&payload.updated)||'';
+  const base=JSON.stringify({stations,versions});
+
+  const draft=store.get('draft',null);
+  if(draft&&draft.stations){
+    const ds=normStations(draft.stations), dv=normVersions(draft.versions);
+    if(JSON.stringify({stations:ds,versions:dv})!==base){
+      S.stations=ds; S.versions=dv; S.base=base;
+      toast('已恢复上次未发布的草稿');
+      return true;
+    }
+  }
+  S.stations=stations; S.versions=versions; S.base=base;
+  store.set('draft',null);
+  return true;
+}
+
+let draftTimer=null;
+function saveDraftSoon(){
+  clearTimeout(draftTimer);
+  draftTimer=setTimeout(()=>{
+    if(dirty()) store.set('draft',{stations:S.stations,versions:S.versions});
+    else store.set('draft',null);
+  },400);
+}
+function afterChange(){
+  saveDraftSoon(); renderStatus();
+}
+
+/* ================= 视图 ================= */
+function viewIdx(){
+  const q=S.q.trim().toLowerCase();
+  const out=[];
+  S.stations.forEach((s,i)=>{
+    if(s.cat!==S.cur) return;
+    if(q){
+      const hay=((s.name||'')+' '+(s.url||'')+' '+(s.tag||'')).toLowerCase();
+      if(hay.indexOf(q)<0) return;
+    }
+    out.push(i);
+  });
+  return out;
+}
+function pageCount(n){ return Math.max(1,Math.ceil(n/S.per)); }
+
+function renderSide(){
+  const c=counts();
+  let h='<h3>电台分类</h3>';
+  ORDER.forEach(k=>{
+    const on=S.cur===k?' on':'';
+    h+=`<div class="item${on}" data-cat="${k}">
+      <i class="dot" style="background:${CATS[k].color}"></i>
+      <span class="nm">${CATS[k].name}</span><span class="ct">${c[k]}</span></div>`;
+  });
+  h+='<div class="sep"></div>';
+  h+=`<h3>首页入口</h3>
+    <div class="item${S.cur==='versions'?' on':''}" data-cat="versions">
+      <i class="dot" style="background:#c9a35d"></i><span class="nm">简洁 / 黑胶 / 卡带</span>
+      <span class="ct">${S.versions.length}</span></div>`;
+  h+=`<div class="tip">共 ${S.stations.length} 个电台 · 更新 ${esc((S.updated||'—').replace(/-/g,'/').slice(5)||'—')}<br>
+      <kbd>/</kbd> 搜索 · 拖 <b>⋮⋮</b> 排序 · 勾 HLS 给 m3u8 流</div>`;
+  $('#side').innerHTML=h;
+}
+
+function renderHead(){
+  const isVer=S.cur==='versions';
+  $('#bar').classList.toggle('hidden',isVer);
+  $('#tableWrap').classList.toggle('hidden',isVer);
+}
+
+function renderTable(){
+  const idx=viewIdx();
+  const total=idx.length, pc=pageCount(total);
+  if(S.page>pc) S.page=pc;
+  if(S.page<1) S.page=1;
+  const start=(S.page-1)*S.per;
+  const slice=idx.slice(start,start+S.per);
+
+  if(!slice.length){
+    let tip=`<div class="empty">${S.q?'没有匹配「'+esc(S.q)+'」的电台':'这个分类还没有电台，点右上角「＋ 新增电台」'}`;
+    if(S.q){
+      const q=S.q.trim().toLowerCase();
+      const other=ORDER.filter(k=>k!==S.cur).map(k=>({k,n:S.stations.filter(s=>s.cat===k&&(((s.name||'')+' '+(s.url||'')+' '+(s.tag||'')).toLowerCase().indexOf(q)>=0)).length})).filter(x=>x.n>0);
+      if(other.length){
+        tip+='<div style="margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">'+
+          other.map(x=>`<button class="btn ghost" type="button" data-other="${x.k}">${CATS[x.k].name}有 ${x.n} 个 →</button>`).join('')+'</div>';
+      }
+    }
+    $('#rows').innerHTML=tip+'</div>';
+  }else{
+    $('#rows').innerHTML=slice.map((gi,n)=>{
+      const s=S.stations[gi];
+      const bad=!(s.name||'').trim()||!/^https?:\/\//i.test(s.url||'');
+      return `<div class="row${bad?' blank':''}" data-i="${gi}">
+        <span class="num">${String(start+n+1).padStart(2,'0')}</span>
+        <span class="hd" title="按住拖动排序">⋮⋮</span>
+        <input class="t name" data-f="name" value="${esc(s.name)}" placeholder="电台名称" spellcheck="false">
+        <input class="t url" data-f="url" value="${esc(s.url)}" placeholder="https://…（m3u8 或音频直链）" spellcheck="false">
+        <span class="hls"><input type="checkbox" data-f="hls"${s.hls?' checked':''} title="勾选表示 HLS/m3u8 流"></span>
+        <input class="t tag" data-f="tag" value="${esc(s.tag||'')}" placeholder="如：推荐" spellcheck="false">
+        <span class="act">
+          <a href="${esc(s.url||'#')}" target="_blank" rel="noopener" title="新窗口测试地址">↗</a>
+          <button type="button" data-del title="删除这一行">✕</button>
+        </span>
+      </div>`;
+    }).join('');
+  }
+
+  // 分页
+  const p=$('#pager');
+  if(total<=S.per){ p.innerHTML=`<span class="info">共 ${total} 条</span>`; return; }
+  let h=`<span class="info">共 ${total} 条 · 第 ${S.page}/${pc} 页</span><span class="sp"></span>`;
+  h+=`<button type="button" data-p="prev"${S.page===1?' disabled':''}>‹</button>`;
+  const pages=[];
+  const push=n=>{ if(!pages.includes(n)&&n>=1&&n<=pc) pages.push(n); };
+  push(1);push(2);
+  for(let i=S.page-2;i<=S.page+2;i++) push(i);
+  push(pc-1);push(pc);
+  pages.sort((a,b)=>a-b);
+  let last=0;
+  pages.forEach(n=>{
+    if(last&&n-last>1) h+='<button type="button" disabled>…</button>';
+    h+=`<button type="button" data-p="${n}" class="${n===S.page?'on':''}">${n}</button>`;
+    last=n;
+  });
+  h+=`<button type="button" data-p="next"${S.page===pc?' disabled':''}>›</button>`;
+  p.innerHTML=h;
+}
+
+function renderVersions(){
+  const list=$('#verList');
+  if(!list) return;
+  if(!S.versions.length){
+    list.innerHTML='<div class="empty">还没有入口，点「＋ 新增入口」</div>'; return;
+  }
+  list.innerHTML=S.versions.map((v,i)=>`
+    <div class="ver-row" data-i="${i}">
+      <input class="t ver-hero" data-f="icon" value="${esc(v.icon)}" maxlength="4" placeholder="🎵">
+      <input class="t" data-f="label" value="${esc(v.label)}" placeholder="按钮名称（文字+emoji）">
+      <input class="t url" data-f="href" value="${esc(v.href)}" placeholder="./1.html">
+      <span class="act" style="display:flex;justify-content:flex-end">
+        <a href="${esc(v.href||'#')}" target="_blank" rel="noopener" style="color:var(--muted);padding:5px 6px">↗</a>
+        <button type="button" data-vdel style="border:0;background:none;color:var(--muted);cursor:pointer;padding:5px 6px" title="删除">✕</button>
+      </span>
+    </div>`).join('');
+}
+
+function renderStatus(){
+  const d=dirty();
+  $('#savebar').classList.toggle('dirty',d);
+  $('#stText').textContent=d?'有未发布的修改':'已与线上同步';
+  $('#pubBtn').disabled=!d||S.busy;
+  $('#undoBtn').disabled=!d||S.busy;
+  const sp=$('#statePill');
+  sp.className='pill '+(d?'warn':'ok');
+  sp.textContent=d?'草稿待发布':'已同步';
+  $('#repoPill').textContent=`${GH.owner}/${GH.repo}@${S.branch}`;
+}
+
+function renderAll(){
+  renderSide(); renderHead();
+  $('#addBtn').textContent=S.cur==='versions'?'＋ 新增入口':'＋ 新增电台';
+  $('#q').placeholder=S.cur==='versions'?'搜索留空即可':'搜电台名称、地址或标签';
+  if(S.cur==='versions'){
+    $('#tableWrap').classList.add('hidden');
+    let box=$('#verBox');
+    if(!box){
+      box=document.createElement('div'); box.id='verBox';
+      box.innerHTML='<div class="ver-list" id="verList"></div>'+
+        '<div class="vguide"><b>这三个入口显示在首页右上角</b>（就让美好发声那一行的右端）。'+
+        '图标栏可以填任意 emoji 或文字，链接填相对路径（如 <code>./1.html</code>）或完整网址；'+
+        '点每行右侧 ↗ 可以在新窗口预览。'+
+        '<br>改完点底部「保存并发布」，首页约 30–60 秒后生效。</div>';
+      $('#pager').parentNode.insertBefore(box,$('#pager'));
+    }
+    box.classList.remove('hidden');
+    $('#pager').classList.add('hidden');
+    renderVersions();
+  }else{
+    const box=$('#verBox'); if(box) box.classList.add('hidden');
+    $('#tableWrap').classList.remove('hidden');
+    $('#pager').classList.remove('hidden');
+    renderTable();
+  }
+  renderStatus();
+}
+
+/* ================= 编辑操作 ================= */
+function addStation(){
+  const lastIdx=(()=>{ let k=-1; S.stations.forEach((s,i)=>{ if(s.cat===S.cur) k=i }); return k })();
+  const item={name:'',url:'',cat:S.cur,hls:false};
+  if(lastIdx<0) S.stations.push(item); else S.stations.splice(lastIdx+1,0,item);
+  S.q=''; $('#q').value='';
+  const idx=viewIdx();
+  const pos=idx.indexOf(S.stations.indexOf(item));
+  S.page=Math.max(1,Math.ceil((pos+1)/S.per));
+  afterChange(); renderAll();
+  setTimeout(()=>{
+    const row=$(`.row[data-i="${S.stations.indexOf(item)}"]`);
+    if(row){ const inp=row.querySelector('input.name'); inp&&inp.focus(); row.scrollIntoView({block:'nearest'}); }
+  },40);
+  toast('已加一行：填名称和地址，记得填完点发布');
+}
+
+function delStation(gi){
+  const s=S.stations[gi];
+  if(!s) return;
+  S.stations.splice(gi,1);
+  afterChange(); renderAll();
+  toast('已删除「'+(s.name||'空白行')+'」');
+}
+
+function reorder(fromGi,toGi,after){
+  const a=S.stations[fromGi], b=S.stations[toGi];
+  if(!a||!b||a.cat!==b.cat||fromGi===toGi) return;
+  const slots=[]; S.stations.forEach((s,i)=>{ if(s.cat===a.cat) slots.push(i) });
+  const items=slots.map(i=>S.stations[i]);
+  const fromPos=slots.indexOf(fromGi), toPos=slots.indexOf(toGi);
+  items.splice(fromPos,1);
+  let at=toPos+(after?1:0);
+  if(fromPos<toPos) at-=1;
+  at=Math.max(0,Math.min(items.length,at));
+  items.splice(at,0,a);
+  slots.forEach((si,k)=>{ S.stations[si]=items[k] });
+  afterChange(); renderTable();
+  toast('顺序已调整');
+}
+
+/* ================= 发布 ================= */
+async function publish(){
+  if(S.busy||!dirty()) return;
+  const bad=S.stations.filter(s=>!(s.name||'').trim()||!/^https?:\/\//i.test(s.url||''));
+  if(bad.length){
+    if(!confirm(`还有 ${bad.length} 行名称或地址没填好，发布会自动跳过这些行。继续？`)) return;
+  }
+  S.busy=true; renderStatus();
+  try{
+    const clean=S.stations.filter(s=>(s.name||'').trim()&&/^https?:\/\//i.test(s.url||''));
+    const d=new Date();
+    const today=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const payload={updated:today,count:clean.length,versions:S.versions,stations:clean};
+    const body={
+      message:'radio: 更新电台数据 '+new Date().toLocaleString('zh-CN'),
+      content:b64encode(JSON.stringify(payload,null,2)+'\n'),
+      branch:S.branch
+    };
+    if(S.sha) body.sha=S.sha;
+    const res=await gh(`/repos/${GH.owner}/${GH.repo}/contents/${GH.path}`,{method:'PUT',body:JSON.stringify(body)});
+    S.sha=(res.content&&res.content.sha)||null;
+    S.stations=clean; S.updated=payload.updated;
+    S.base=JSON.stringify({stations:S.stations,versions:S.versions});
+    store.set('draft',null);
+    renderAll();
+    toast('已发布到 GitHub，约 30–60 秒后全站生效');
+  }catch(e){
+    toast(e.message||'发布失败');
+  }finally{
+    S.busy=false; renderStatus();
+  }
+}
+
+async function undo(){
+  if(!dirty()) return;
+  if(!confirm('放弃所有未发布的修改，恢复到线上版本？')) return;
+  try{
+    const b=JSON.parse(S.base);
+    S.stations=normStations(b.stations); S.versions=normVersions(b.versions);
+    store.set('draft',null);
+    renderAll(); toast('已恢复到线上版本');
+  }catch(e){ toast('恢复失败：'+e.message); }
+}
+
+/* ================= 登录 ================= */
+function showGate(on){ $('#gate').classList.toggle('hidden',!on); }
+async function connect(tk){
+  tk=String(tk||'').trim();
+  if(!tk) return $('#gateErr').textContent='请先粘贴 Token';
+  $('#gateBtn').disabled=true; $('#gateErr').textContent='正在校验 Token…';
+  S.token=tk;
+  try{
+    await loadFromGitHub();
+    store.set('pat',tk);
+    showGate(false);
+    renderAll();
+    toast('连接成功：'+S.stations.length+' 个电台已载入');
+  }catch(e){
+    S.token=''; store.set('pat','');
+    $('#gateErr').textContent=e.message||'连接失败';
+  }finally{
+    $('#gateBtn').disabled=false;
+  }
+}
+function logout(){
+  if(dirty()&&!confirm('还有未发布的修改，退出后草稿仍会保留在本机。确定退出？')) return;
+  S.token=''; store.set('pat',''); S.sha=null;
+  $('#tokenInput').value='';
+  $('#gateErr').textContent='';
+  showGate(true);
+  $('#statePill').className='pill'; $('#statePill').textContent='未登录';
+}
+
+/* ================= 事件 ================= */
+document.addEventListener('click',e=>{
+  const oth=e.target.closest('[data-other]');
+  if(oth){ S.cur=oth.dataset.other; S.page=1; renderAll(); return; }
+  const cat=e.target.closest('[data-cat]');
+  if(cat){ S.cur=cat.dataset.cat; S.page=1; S.q=''; $('#q').value=''; renderAll(); return; }
+  const del=e.target.closest('[data-del]');
+  if(del){ const row=del.closest('.row'); delStation(Number(row.dataset.i)); return; }
+  const vdel=e.target.closest('[data-vdel]');
+  if(vdel){
+    const row=vdel.closest('.ver-row'); const i=Number(row.dataset.i);
+    const v=S.versions[i]; S.versions.splice(i,1); afterChange(); renderAll();
+    toast('已删除入口「'+(v&&v.label||'')+'」'); return;
+  }
+  const p=e.target.closest('[data-p]');
+  if(p){
+    const v=p.dataset.p, pc=pageCount(viewIdx().length);
+    if(v==='prev') S.page=Math.max(1,S.page-1);
+    else if(v==='next') S.page=Math.min(pc,S.page+1);
+    else S.page=Number(v)||1;
+    renderTable(); $('#rows').scrollTop=0; return;
+  }
+});
+
+$('#rows').addEventListener('input',e=>{
+  const inp=e.target.closest('input[data-f]'); if(!inp) return;
+  const row=inp.closest('.row'); const i=Number(row.dataset.i); const s=S.stations[i]; if(!s) return;
+  const f=inp.dataset.f;
+  if(f==='hls') s.hls=inp.checked;
+  else{
+    s[f]=inp.value;
+    if(f==='url'&&/\.m3u8(\?|$)/i.test(inp.value)&&!s.hls){ s.hls=true; const cb=row.querySelector('input[data-f="hls"]'); if(cb) cb.checked=true; }
+  }
+  const bad=!(s.name||'').trim()||!/^https?:\/\//i.test(s.url||'');
+  row.classList.toggle('blank',bad);
+  afterChange();
+});
+$('#rows').addEventListener('change',e=>{
+  const inp=e.target.closest('input[data-f="hls"]'); if(inp){
+    const row=inp.closest('.row'); const s=S.stations[Number(row.dataset.i)]; if(s){ s.hls=inp.checked; afterChange(); }
+  }
+});
+
+/* 版本行编辑 */
+document.addEventListener('input',e=>{
+  const inp=e.target.closest('.ver-row input[data-f]'); if(!inp) return;
+  const row=inp.closest('.ver-row'); const v=S.versions[Number(row.dataset.i)]; if(!v) return;
+  v[inp.dataset.f]=inp.value; afterChange();
+});
+
+/* 拖拽排序 */
+let dragGi=null;
+$('#rows').addEventListener('mousedown',e=>{
+  const hd=e.target.closest('.hd'); if(!hd) return;
+  const row=hd.closest('.row'); if(row) row.draggable=true;
+});
+$('#rows').addEventListener('dragstart',e=>{
+  const row=e.target.closest('.row'); if(!row) return;
+  dragGi=Number(row.dataset.i); row.classList.add('dragging');
+  e.dataTransfer.effectAllowed='move'; try{e.dataTransfer.setData('text/plain',String(dragGi))}catch(_){}
+});
+$('#rows').addEventListener('dragover',e=>{
+  const row=e.target.closest('.row'); if(!row||dragGi==null) return;
+  e.preventDefault();
+  const r=row.getBoundingClientRect(); const after=e.clientY>(r.top+r.height/2);
+  $$('.row.over-before,.row.over-after').forEach(x=>x.classList.remove('over-before','over-after'));
+  row.classList.add(after?'over-after':'over-before');
+});
+function $$(sel){ return Array.prototype.slice.call(document.querySelectorAll(sel)) }
+$('#rows').addEventListener('dragleave',e=>{
+  const row=e.target.closest('.row'); if(row) row.classList.remove('over-before','over-after');
+});
+$('#rows').addEventListener('drop',e=>{
+  const row=e.target.closest('.row'); if(!row||dragGi==null) return;
+  e.preventDefault();
+  const r=row.getBoundingClientRect(); const after=e.clientY>(r.top+r.height/2);
+  const to=Number(row.dataset.i);
+  $$('.row').forEach(x=>{x.classList.remove('over-before','over-after','dragging');x.draggable=false});
+  const from=dragGi; dragGi=null;
+  reorder(from,to,after);
+});
+$('#rows').addEventListener('dragend',e=>{
+  $$('.row').forEach(x=>{x.classList.remove('over-before','over-after','dragging');x.draggable=false});
+  dragGi=null;
+});
+
+/* 搜索 / 每页 / 新增 */
+$('#q').addEventListener('input',e=>{ S.q=e.target.value; S.page=1; renderTable(); });
+$('#perSel').addEventListener('change',e=>{ S.per=Number(e.target.value)||50; S.page=1; renderTable(); });
+$('#addBtn').addEventListener('click',()=>{
+  if(S.cur==='versions'){
+    S.versions.push({icon:'🎵',label:'新版',href:'./'});
+    afterChange(); renderAll();
+    setTimeout(()=>{ const els=$$('.ver-row'); const last=els[els.length-1]; last&&last.querySelector('input[data-f="label"]').focus(); },40);
+    toast('已加一个入口：填图标、名称和链接'); return;
+  }
+  addStation();
+});
+$('#pubBtn').addEventListener('click',publish);
+$('#undoBtn').addEventListener('click',undo);
+$('#logoutBtn').addEventListener('click',logout);
+$('#gateBtn').addEventListener('click',()=>connect($('#tokenInput').value));
+$('#gateForget').addEventListener('click',()=>{ store.set('pat',''); $('#tokenInput').value=''; $('#gateErr').textContent='已清除本机保存的 Token'; });
+$('#tokenInput').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); connect($('#tokenInput').value); } });
+document.addEventListener('keydown',e=>{
+  if(e.key==='/'&&!/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)){ e.preventDefault(); $('#q').focus(); }
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='s'){ e.preventDefault(); if(!$('#pubBtn').disabled) publish(); }
+});
+window.addEventListener('beforeunload',e=>{
+  if(dirty()){ saveDraftSoon(); }
+});
+
+/* ================= 启动 ================= */
+(async function boot(){
+  if(!S.token){ showGate(true); return; }
+  try{
+    await loadFromGitHub();
+    showGate(false);
+    renderAll();
+  }catch(e){
+    S.token=''; store.set('pat','');
+    showGate(true);
+    $('#gateErr').textContent=e.message||'读取 station.json 失败';
+  }
+})();
+</script>
+</body>
+</html>
