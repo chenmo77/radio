@@ -1,19 +1,19 @@
 {
-  "updated": "2026-12-27",
+  "updated": "2026-12-28",
   "count": 550,
   "versions": [
     {
-      "icon": "",
+      "icon": "🎵",
       "label": "简洁",
       "href": "./1.html"
     },
     {
-      "icon": "",
+      "icon": "🎵",
       "label": "黑胶",
       "href": "./2.html"
     },
     {
-      "icon": "",
+      "icon": "🎵",
       "label": "卡带",
       "href": "./3.html"
     }
@@ -1317,9 +1317,9 @@
     },
     {
       "name": "CNR-1 中国之声",
-      "url": "https://lhttp.qtfm.cn/live/15318317/64k.mp3",
+      "url": "https://ngcdn001.cnr.cn/live/zgzs/index.m3u8",
       "cat": "news",
-      "hls": false
+      "hls": true
     },
     {
       "name": "CCTV13新闻频道",
