@@ -63,6 +63,13 @@ button,input,select{font:inherit;color:inherit}
 .side .item .dot{width:7px;height:7px;border-radius:50%;flex:none}
 .side .item .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .side .item .ct{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.side .item .cedit{border:0;background:none;color:var(--muted);cursor:pointer;padding:2px 5px;border-radius:6px;
+  font-size:12px;line-height:1;opacity:.5;transition:.15s}
+.side .item:hover .cedit{opacity:1}
+.side .item.on .cedit{opacity:.9}
+.side .item .cedit:hover{color:var(--gold);background:rgba(224,183,122,.14)}
+.side .item.add{color:var(--muted);border:1px dashed rgba(206,175,132,.28);justify-content:center}
+.side .item.add:hover{color:var(--gold);border-color:rgba(224,183,122,.55)}
 .side .sep{height:1px;background:var(--line);margin:6px 10px}
 .side .tip{font-size:12px;color:var(--muted);line-height:1.6;padding:6px 10px}
 .side .tip kbd{font:inherit;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:5px;padding:0 4px}
@@ -79,7 +86,7 @@ button,input,select{font:inherit;color:inherit}
 .sel{padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:#171310;cursor:pointer}
 
 .tablewrap{flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--panel)}
-.head-row,.row{display:grid;grid-template-columns:44px 26px minmax(150px,1.1fr) minmax(220px,2.2fr) 58px 88px 74px;
+.head-row,.row{display:grid;grid-template-columns:44px 26px minmax(130px,1fr) minmax(190px,1.9fr) 50px 104px 76px 66px;
   align-items:center;gap:8px;padding:0 10px}
 .head-row{height:38px;background:var(--panel2);border-bottom:1px solid var(--line);
   font-size:12px;color:var(--muted);letter-spacing:.04em}
@@ -102,6 +109,10 @@ button,input,select{font:inherit;color:inherit}
 .row .hls input:checked::after{content:"";position:absolute;left:5px;top:1.5px;width:5px;height:9px;
   border:2px solid #2a2110;border-top:0;border-left:0;transform:rotate(42deg)}
 .row .tag{font-size:13px}
+.row .catsel{width:100%;padding:5px 4px;border-radius:7px;border:1px solid rgba(206,175,132,.18);
+  background:rgba(255,255,255,.02);color:var(--ink2);cursor:pointer;font-size:12.5px;outline:none}
+.row .catsel:hover{border-color:var(--line2)}
+.row .catsel:focus{border-color:rgba(224,183,122,.6);color:var(--ink)}
 .row .act{display:flex;align-items:center;gap:4px;justify-content:flex-end}
 .row .act a,.row .act button{border:0;background:none;color:var(--muted);cursor:pointer;padding:5px 6px;border-radius:6px;line-height:1}
 .row .act a:hover{color:var(--gold);background:rgba(224,183,122,.10)}
@@ -144,6 +155,24 @@ button,input,select{font:inherit;color:inherit}
 .savebar .sp{flex:1}
 .savebar .hint{font-size:12px;color:var(--muted)}
 
+/* 分类编辑弹窗 */
+.cdlg{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;
+  background:rgba(10,8,6,.62);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.cdlg-card{width:min(440px,100%);background:linear-gradient(180deg,#241d16,#181310);border:1px solid var(--line2);
+  border-radius:14px;padding:18px;box-shadow:0 24px 60px -22px rgba(0,0,0,.85)}
+.cdlg-card h3{margin:0 0 4px;font-size:16px}
+.cdlg-card .sub{font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.cdlg-card label{display:block;font-size:12px;color:var(--muted);margin:12px 0 5px}
+.cdlg-card input[type=text],.cdlg-card select{width:100%;padding:9px 10px;border-radius:9px;border:1px solid var(--line);
+  background:#141110;outline:none}
+.cdlg-card input[type=text]:focus,.cdlg-card select:focus{border-color:rgba(224,183,122,.6)}
+.cdlg-card .row2{display:flex;gap:10px;align-items:center}
+.cdlg-card input[type=color]{width:56px;height:36px;padding:2px;border:1px solid var(--line);border-radius:9px;background:#141110;cursor:pointer}
+.cdlg-card .foot{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap;align-items:center}
+.cdlg-card .foot .sp{flex:1}
+.btn.danger{color:#ffb3a4;border-color:rgba(192,80,62,.5)}
+.btn.danger:hover{background:rgba(192,80,62,.14);border-color:rgba(192,80,62,.75);color:#fff}
+
 /* 登录卡 */
 .gate{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;
   background:radial-gradient(60% 60% at 50% 0%,rgba(60,46,30,.5),rgba(12,10,7,.94))}
@@ -185,7 +214,7 @@ button,input,select{font:inherit;color:inherit}
   .head-row{display:none}
   .row .num{grid-area:n}.row .hd{grid-area:h}
   .row input.name{grid-area:t}.row input.url{grid-area:u}
-  .row .hls,.row .tag{display:none}
+  .row .hls,.row .tag,.row .catcell{display:none}
   .row .act{grid-area:a}
   .top{padding:10px 12px;gap:8px}
   .brand .sub{display:none}
@@ -227,7 +256,7 @@ button,input,select{font:inherit;color:inherit}
     <div class="tablewrap" id="tableWrap">
       <div class="head-row" id="headRow">
         <span>#</span><span></span><span>电台名称</span><span>播放地址</span>
-        <span class="th-hls" style="text-align:center">HLS</span><span class="th-tag">标签</span><span style="text-align:right">操作</span>
+        <span class="th-hls" style="text-align:center">HLS</span><span class="th-cat">分类</span><span class="th-tag">标签</span><span style="text-align:right">操作</span>
       </div>
       <div class="rows" id="rows"></div>
     </div>
@@ -259,15 +288,22 @@ button,input,select{font:inherit;color:inherit}
   </div>
 </div>
 
+<div class="cdlg hidden" id="cdlg"><div class="cdlg-card" id="cdCard"></div></div>
+
 <div class="toast" id="toast"></div>
 
 <script>
 /* ================= 基础 ================= */
 const GH={owner:'chenmo77',repo:'radio',path:'station.json'};
-const CATS={chinese:{name:'中文音乐',color:'#bf3b2b'},foreign:{name:'国际音乐',color:'#2f7f6f'},news:{name:'新闻综合',color:'#4a6fa5'}};
-const ORDER=['chinese','foreign','news'];
+const DEFAULT_CATS=[
+  {key:'chinese',name:'中文音乐',color:'#bf3b2b'},
+  {key:'foreign',name:'国际音乐',color:'#1f6f6b'},
+  {key:'news',name:'新闻综合',color:'#2f4a72'}
+];
+const PALETTE=['#bf3b2b','#1f6f6b','#2f4a72','#8a5a2b','#6b3f8a','#2f7f4f','#a33b5e','#3f6f9a'];
 
 const $=s=>document.querySelector(s);
+const $$=s=>Array.prototype.slice.call(document.querySelectorAll(s));
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const store={
   get(k,d){try{const v=localStorage.getItem('hyradio:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
@@ -277,9 +313,9 @@ const store={
 const S={
   token:store.get('pat','')||'',
   branch:'main', sha:null,
-  stations:[], versions:[], updated:'',
+  cats:[], stations:[], versions:[], updated:'',
   base:'{}',
-  cur:'chinese', q:'', page:1, per:25,
+  cur:'', q:'', page:1, per:25,
   busy:false
 };
 
@@ -323,13 +359,32 @@ async function gh(path,opts){
 
 /* ================= 数据 ================= */
 function sig(){
-  return JSON.stringify({stations:S.stations,versions:S.versions});
+  return JSON.stringify({cats:S.cats,stations:S.stations,versions:S.versions});
 }
 function dirty(){ return sig()!==S.base; }
+function catOf(k){ return S.cats.find(c=>c.key===k)||null; }
+function catName(k){ const c=catOf(k); return c?c.name:(k||'未分类'); }
+function firstCat(){ return S.cats.length?S.cats[0].key:''; }
+
 function counts(){
-  const c={}; ORDER.forEach(k=>c[k]=0);
-  S.stations.forEach(s=>{ if(c[s.cat]!=null) c[s.cat]++ });
-  return c;
+  const m={}; S.cats.forEach(c=>m[c.key]=0);
+  S.stations.forEach(s=>{ if(m[s.cat]!=null) m[s.cat]++ });
+  return m;
+}
+function normCats(list){
+  const src=(Array.isArray(list)&&list.length)?list:DEFAULT_CATS;
+  const out=[]; const seen={};
+  src.forEach((c,i)=>{
+    if(!c) return;
+    const key=String(c.key||'').trim(); if(!key||seen[key]) return;
+    seen[key]=1;
+    out.push({
+      key,
+      name:String(c.name||key).trim()||key,
+      color:/^#[0-9a-f]{3,8}$/i.test(String(c.color||''))?c.color:PALETTE[i%PALETTE.length]
+    });
+  });
+  return out.length?out:JSON.parse(JSON.stringify(DEFAULT_CATS));
 }
 function normStations(arr){
   return (Array.isArray(arr)?arr:[]).filter(s=>s&&s.cat).map(s=>({
@@ -341,6 +396,13 @@ function normStations(arr){
 function normVersions(v){
   return (Array.isArray(v)?v:[]).map(x=>({icon:String((x&&x.icon)||'🎵'),label:String((x&&x.label)||''),href:String((x&&x.href)||'')}));
 }
+/* 把落到未知分类的台归位到第一个分类 */
+function fixCats(){
+  const keys=S.cats.map(c=>c.key);
+  const fb=keys[0]||'';
+  S.stations.forEach(s=>{ if(keys.indexOf(s.cat)<0) s.cat=fb });
+  if(keys.indexOf(S.cur)<0) S.cur=fb;
+}
 
 async function loadFromGitHub(){
   const repo=await gh(`/repos/${GH.owner}/${GH.repo}`);
@@ -349,21 +411,24 @@ async function loadFromGitHub(){
   S.sha=f.sha;
   let payload={};
   try{ payload=JSON.parse(b64decode(f.content)); }catch(e){ throw new Error('station.json 解析失败'); }
+  const cats=normCats(Array.isArray(payload)?null:payload.cats);
   const stations=normStations(Array.isArray(payload)?payload:payload.stations);
   const versions=normVersions(payload&&payload.versions);
   S.updated=(payload&&payload.updated)||'';
-  const base=JSON.stringify({stations,versions});
+  const base=JSON.stringify({cats,stations,versions});
 
   const draft=store.get('draft',null);
   if(draft&&draft.stations){
-    const ds=normStations(draft.stations), dv=normVersions(draft.versions);
-    if(JSON.stringify({stations:ds,versions:dv})!==base){
-      S.stations=ds; S.versions=dv; S.base=base;
+    const ds=normStations(draft.stations), dv=normVersions(draft.versions), dc=normCats(draft.cats||cats);
+    if(JSON.stringify({cats:dc,stations:ds,versions:dv})!==base){
+      S.cats=dc; S.stations=ds; S.versions=dv; S.base=base;
+      fixCats(); S.cur=S.cur||firstCat();
       toast('已恢复上次未发布的草稿');
       return true;
     }
   }
-  S.stations=stations; S.versions=versions; S.base=base;
+  S.cats=cats; S.stations=stations; S.versions=versions; S.base=base;
+  fixCats(); S.cur=firstCat();
   store.set('draft',null);
   return true;
 }
@@ -372,7 +437,7 @@ let draftTimer=null;
 function saveDraftSoon(){
   clearTimeout(draftTimer);
   draftTimer=setTimeout(()=>{
-    if(dirty()) store.set('draft',{stations:S.stations,versions:S.versions});
+    if(dirty()) store.set('draft',{cats:S.cats,stations:S.stations,versions:S.versions});
     else store.set('draft',null);
   },400);
 }
@@ -385,7 +450,7 @@ function viewIdx(){
   const q=S.q.trim().toLowerCase();
   const out=[];
   S.stations.forEach((s,i)=>{
-    if(s.cat!==S.cur) return;
+    if(S.cur!=='versions'&&s.cat!==S.cur) return;
     if(q){
       const hay=((s.name||'')+' '+(s.url||'')+' '+(s.tag||'')).toLowerCase();
       if(hay.indexOf(q)<0) return;
@@ -399,26 +464,31 @@ function pageCount(n){ return Math.max(1,Math.ceil(n/S.per)); }
 function renderSide(){
   const c=counts();
   let h='<h3>电台分类</h3>';
-  ORDER.forEach(k=>{
-    const on=S.cur===k?' on':'';
-    h+=`<div class="item${on}" data-cat="${k}">
-      <i class="dot" style="background:${CATS[k].color}"></i>
-      <span class="nm">${CATS[k].name}</span><span class="ct">${c[k]}</span></div>`;
+  if(!S.cats.length) h+='<div class="tip">还没有分类，先点下面的「新增分类」</div>';
+  S.cats.forEach(cat=>{
+    const on=S.cur===cat.key?' on':'';
+    h+=`<div class="item${on}" data-cat="${esc(cat.key)}">
+      <i class="dot" style="background:${esc(cat.color)}"></i>
+      <span class="nm">${esc(cat.name)}</span><span class="ct">${c[cat.key]||0}</span>
+      <button class="cedit" type="button" data-cedit="${esc(cat.key)}" title="编辑这个分类">✎</button></div>`;
   });
+  h+='<div class="item add" data-cadd="1"><span class="nm">＋ 新增分类</span></div>';
   h+='<div class="sep"></div>';
-  h+=`<h3>首页入口</h3>
+  h+=`<h3>首页入口按钮</h3>
     <div class="item${S.cur==='versions'?' on':''}" data-cat="versions">
-      <i class="dot" style="background:#c9a35d"></i><span class="nm">简洁 / 黑胶 / 卡带</span>
+      <i class="dot" style="background:#c9a35d"></i><span class="nm">${esc(S.versions.map(v=>v.label).filter(Boolean).join(' / ')||'还没有入口')}</span>
       <span class="ct">${S.versions.length}</span></div>`;
   h+=`<div class="tip">共 ${S.stations.length} 个电台 · 更新 ${esc((S.updated||'—').replace(/-/g,'/').slice(5)||'—')}<br>
-      <kbd>/</kbd> 搜索 · 拖 <b>⋮⋮</b> 排序 · 勾 HLS 给 m3u8 流</div>`;
+      <kbd>/</kbd> 搜索 · 拖 <b>⋮⋮</b> 排序 · 行内改分类</div>`;
   $('#side').innerHTML=h;
 }
 
 function renderHead(){
   const isVer=S.cur==='versions';
-  $('#bar').classList.toggle('hidden',isVer);
   $('#tableWrap').classList.toggle('hidden',isVer);
+  $('#bar').classList.remove('hidden');
+  const sb=$('.searchbox'); if(sb) sb.classList.toggle('hidden',isVer);
+  $('#perSel').classList.toggle('hidden',isVer);
 }
 
 function renderTable(){
@@ -433,14 +503,15 @@ function renderTable(){
     let tip=`<div class="empty">${S.q?'没有匹配「'+esc(S.q)+'」的电台':'这个分类还没有电台，点右上角「＋ 新增电台」'}`;
     if(S.q){
       const q=S.q.trim().toLowerCase();
-      const other=ORDER.filter(k=>k!==S.cur).map(k=>({k,n:S.stations.filter(s=>s.cat===k&&(((s.name||'')+' '+(s.url||'')+' '+(s.tag||'')).toLowerCase().indexOf(q)>=0)).length})).filter(x=>x.n>0);
+      const other=S.cats.filter(c=>c.key!==S.cur).map(c=>({k:c.key,n:S.stations.filter(s=>s.cat===c.key&&(((s.name||'')+' '+(s.url||'')+' '+(s.tag||'')).toLowerCase().indexOf(q)>=0)).length})).filter(x=>x.n>0);
       if(other.length){
         tip+='<div style="margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">'+
-          other.map(x=>`<button class="btn ghost" type="button" data-other="${x.k}">${CATS[x.k].name}有 ${x.n} 个 →</button>`).join('')+'</div>';
+          other.map(x=>`<button class="btn ghost" type="button" data-other="${esc(x.k)}">${esc(catName(x.k))}有 ${x.n} 个 →</button>`).join('')+'</div>';
       }
     }
     $('#rows').innerHTML=tip+'</div>';
   }else{
+    const opts=S.cats.map(c=>`<option value="${esc(c.key)}">${esc(c.name)}</option>`).join('');
     $('#rows').innerHTML=slice.map((gi,n)=>{
       const s=S.stations[gi];
       const bad=!(s.name||'').trim()||!/^https?:\/\//i.test(s.url||'');
@@ -450,6 +521,7 @@ function renderTable(){
         <input class="t name" data-f="name" value="${esc(s.name)}" placeholder="电台名称" spellcheck="false">
         <input class="t url" data-f="url" value="${esc(s.url)}" placeholder="https://…（m3u8 或音频直链）" spellcheck="false">
         <span class="hls"><input type="checkbox" data-f="hls"${s.hls?' checked':''} title="勾选表示 HLS/m3u8 流"></span>
+        <span class="catcell"><select class="catsel" data-f="cat" title="所属分类">${opts}</select></span>
         <input class="t tag" data-f="tag" value="${esc(s.tag||'')}" placeholder="如：推荐" spellcheck="false">
         <span class="act">
           <a href="${esc(s.url||'#')}" target="_blank" rel="noopener" title="新窗口测试地址">↗</a>
@@ -457,9 +529,13 @@ function renderTable(){
         </span>
       </div>`;
     }).join('');
+    // 分类下拉的选中值用 DOM 赋值，避免拼接 selected 出错
+    $$('#rows .catsel').forEach(sel=>{
+      const row=sel.closest('.row'); const s=S.stations[Number(row.dataset.i)];
+      if(s) sel.value=s.cat;
+    });
   }
 
-  // 分页
   const p=$('#pager');
   if(total<=S.per){ p.innerHTML=`<span class="info">共 ${total} 条</span>`; return; }
   let h=`<span class="info">共 ${total} 条 · 第 ${S.page}/${pc} 页</span><span class="sp"></span>`;
@@ -484,7 +560,7 @@ function renderVersions(){
   const list=$('#verList');
   if(!list) return;
   if(!S.versions.length){
-    list.innerHTML='<div class="empty">还没有入口，点「＋ 新增入口」</div>'; return;
+    list.innerHTML='<div class="empty">还没有入口，点上方「＋ 新增入口」</div>'; return;
   }
   list.innerHTML=S.versions.map((v,i)=>`
     <div class="ver-row" data-i="${i}">
@@ -512,18 +588,18 @@ function renderStatus(){
 
 function renderAll(){
   renderSide(); renderHead();
-  $('#addBtn').textContent=S.cur==='versions'?'＋ 新增入口':'＋ 新增电台';
-  $('#q').placeholder=S.cur==='versions'?'搜索留空即可':'搜电台名称、地址或标签';
-  if(S.cur==='versions'){
+  const isVer=S.cur==='versions';
+  $('#addBtn').textContent=isVer?'＋ 新增入口':'＋ 新增电台';
+  if($('#q')) $('#q').placeholder=isVer?'（入口页不用搜索）':'搜电台名称、地址或标签';
+  if(isVer){
     $('#tableWrap').classList.add('hidden');
     let box=$('#verBox');
     if(!box){
       box=document.createElement('div'); box.id='verBox';
       box.innerHTML='<div class="ver-list" id="verList"></div>'+
-        '<div class="vguide"><b>这三个入口显示在首页右上角</b>（就让美好发声那一行的右端）。'+
+        '<div class="vguide"><b>这些按钮显示在首页右上角</b>（就让美好发声那一行的右端），数量不限。'+
         '图标栏可以填任意 emoji 或文字，链接填相对路径（如 <code>./1.html</code>）或完整网址；'+
-        '点每行右侧 ↗ 可以在新窗口预览。'+
-        '<br>改完点底部「保存并发布」，首页约 30–60 秒后生效。</div>';
+        '点每行右侧 ↗ 可以在新窗口预览。改完点底部「保存并发布」，首页约 30–60 秒后生效。</div>';
       $('#pager').parentNode.insertBefore(box,$('#pager'));
     }
     box.classList.remove('hidden');
@@ -538,12 +614,12 @@ function renderAll(){
   renderStatus();
 }
 
-/* ================= 编辑操作 ================= */
+/* ================= 电台增删改 ================= */
 function addStation(){
   const lastIdx=(()=>{ let k=-1; S.stations.forEach((s,i)=>{ if(s.cat===S.cur) k=i }); return k })();
-  const item={name:'',url:'',cat:S.cur,hls:false};
+  const item={name:'',url:'',cat:S.cur||firstCat(),hls:false};
   if(lastIdx<0) S.stations.push(item); else S.stations.splice(lastIdx+1,0,item);
-  S.q=''; $('#q').value='';
+  S.q=''; if($('#q')) $('#q').value='';
   const idx=viewIdx();
   const pos=idx.indexOf(S.stations.indexOf(item));
   S.page=Math.max(1,Math.ceil((pos+1)/S.per));
@@ -552,7 +628,7 @@ function addStation(){
     const row=$(`.row[data-i="${S.stations.indexOf(item)}"]`);
     if(row){ const inp=row.querySelector('input.name'); inp&&inp.focus(); row.scrollIntoView({block:'nearest'}); }
   },40);
-  toast('已加一行：填名称和地址，记得填完点发布');
+  toast('已加一行：填名称和地址，记得点发布');
 }
 
 function delStation(gi){
@@ -579,9 +655,77 @@ function reorder(fromGi,toGi,after){
   toast('顺序已调整');
 }
 
+/* ================= 分类增删改 ================= */
+function openCatDialog(mode,key){
+  const card=$('#cdCard'), dlg=$('#cdlg');
+  const cat=key?catOf(key):null;
+  const n=cat?S.stations.filter(s=>s.cat===cat.key).length:0;
+
+  if(mode==='del'){
+    const others=S.cats.filter(c=>c.key!==cat.key);
+    card.innerHTML=`
+      <h3>删除分类「${esc(cat.name)}」</h3>
+      <div class="sub">这个分类下还有 <b>${n}</b> 个电台，先决定怎么处理它们。</div>
+      <label>把这些电台移到</label>
+      <select id="cdTarget">${others.map(c=>`<option value="${esc(c.key)}">${esc(c.name)}</option>`).join('')}</select>
+      <div class="foot">
+        <button class="btn" id="cdMove" type="button"${others.length?'':' disabled'}>移到该分类</button>
+        <button class="btn danger" id="cdKill" type="button">连 ${n} 个电台一起删</button>
+        <span class="sp"></span>
+        <button class="btn ghost" id="cdCancel" type="button">取消</button>
+      </div>`;
+  }else{
+    const isNew=mode==='new';
+    const defColor=PALETTE[(S.cats.length)%PALETTE.length];
+    card.innerHTML=`
+      <h3>${isNew?'新增分类':'编辑分类'}</h3>
+      <div class="sub">${isNew?'分类会按顺序出现在首页的分类条里。':(n?`这个分类下有 ${n} 个电台。`:'这个分类下暂时没有电台。')}</div>
+      <label>分类名称</label>
+      <input type="text" id="cdName" value="${esc(cat?cat.name:'')}" placeholder="例如：戏曲曲艺、体育、有声书" maxlength="12">
+      <label>色点颜色</label>
+      <div class="row2">
+        <input type="color" id="cdColor" value="${esc(cat?cat.color:defColor)}">
+        <span class="sub" style="margin:0">首页分类条上的小圆点颜色</span>
+      </div>
+      <div class="foot">
+        ${(isNew||S.cats.length<2)?'<span class="sub" style="margin:0">至少要保留一个分类</span>':`<button class="btn danger" id="cdDel" type="button">删除分类</button>`}
+        <span class="sp"></span>
+        <button class="btn ghost" id="cdCancel" type="button">取消</button>
+        <button class="btn primary" id="cdOk" type="button">${isNew?'创建':'保存'}</button>
+      </div>`;
+  }
+  dlg.classList.remove('hidden');
+  setTimeout(()=>{ const el=$('#cdName'); if(el){ el.focus(); el.select&&el.select(); } },30);
+  dlg.dataset.mode=mode; dlg.dataset.key=key||'';
+}
+function closeCatDialog(){ $('#cdlg').classList.add('hidden'); $('#cdlg').dataset.mode=''; }
+
+function saveCatDialog(){
+  const dlg=$('#cdlg'), mode=dlg.dataset.mode, key=dlg.dataset.key;
+  if(mode==='new'||mode==='edit'){
+    const name=($('#cdName').value||'').trim();
+    const color=$('#cdColor').value||'#8a6a3f';
+    if(!name) return toast('分类名称不能为空');
+    const dup=S.cats.filter(c=>c.key!==key).some(c=>c.name===name);
+    if(dup) return toast('已经有同名分类了');
+    if(mode==='new'){
+      const k='c'+Date.now().toString(36).slice(-5);
+      S.cats.push({key:k,name,color});
+      S.cur=k; S.page=1;
+      toast('已新增分类「'+name+'」，可以往里面加电台了');
+    }else{
+      const cat=catOf(key); if(!cat) return closeCatDialog();
+      cat.name=name; cat.color=color;
+      toast('分类已改为「'+name+'」');
+    }
+  }
+  closeCatDialog(); afterChange(); renderAll();
+}
+
 /* ================= 发布 ================= */
 async function publish(){
   if(S.busy||!dirty()) return;
+  if(!S.cats.length) return toast('至少保留一个分类');
   const bad=S.stations.filter(s=>!(s.name||'').trim()||!/^https?:\/\//i.test(s.url||''));
   if(bad.length){
     if(!confirm(`还有 ${bad.length} 行名称或地址没填好，发布会自动跳过这些行。继续？`)) return;
@@ -591,7 +735,7 @@ async function publish(){
     const clean=S.stations.filter(s=>(s.name||'').trim()&&/^https?:\/\//i.test(s.url||''));
     const d=new Date();
     const today=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-    const payload={updated:today,count:clean.length,versions:S.versions,stations:clean};
+    const payload={updated:today,count:clean.length,cats:S.cats,versions:S.versions,stations:clean};
     const body={
       message:'radio: 更新电台数据 '+new Date().toLocaleString('zh-CN'),
       content:b64encode(JSON.stringify(payload,null,2)+'\n'),
@@ -601,7 +745,7 @@ async function publish(){
     const res=await gh(`/repos/${GH.owner}/${GH.repo}/contents/${GH.path}`,{method:'PUT',body:JSON.stringify(body)});
     S.sha=(res.content&&res.content.sha)||null;
     S.stations=clean; S.updated=payload.updated;
-    S.base=JSON.stringify({stations:S.stations,versions:S.versions});
+    S.base=JSON.stringify({cats:S.cats,stations:S.stations,versions:S.versions});
     store.set('draft',null);
     renderAll();
     toast('已发布到 GitHub，约 30–60 秒后全站生效');
@@ -617,7 +761,8 @@ async function undo(){
   if(!confirm('放弃所有未发布的修改，恢复到线上版本？')) return;
   try{
     const b=JSON.parse(S.base);
-    S.stations=normStations(b.stations); S.versions=normVersions(b.versions);
+    S.cats=normCats(b.cats); S.stations=normStations(b.stations); S.versions=normVersions(b.versions);
+    fixCats(); S.cur=firstCat();
     store.set('draft',null);
     renderAll(); toast('已恢复到线上版本');
   }catch(e){ toast('恢复失败：'+e.message); }
@@ -635,7 +780,7 @@ async function connect(tk){
     store.set('pat',tk);
     showGate(false);
     renderAll();
-    toast('连接成功：'+S.stations.length+' 个电台已载入');
+    toast('连接成功：'+S.stations.length+' 个电台、'+S.cats.length+' 个分类');
   }catch(e){
     S.token=''; store.set('pat','');
     $('#gateErr').textContent=e.message||'连接失败';
@@ -654,12 +799,47 @@ function logout(){
 
 /* ================= 事件 ================= */
 document.addEventListener('click',e=>{
+  /* 分类弹窗 */
+  if(e.target.closest('#cdCancel')||e.target.id==='cdlg'){ closeCatDialog(); return; }
+  if(e.target.closest('#cdOk')){ saveCatDialog(); return; }
+  if(e.target.closest('#cdDel')){
+    const k=$('#cdlg').dataset.key;
+    openCatDialog('del',k); return;
+  }
+  if(e.target.closest('#cdMove')){
+    const k=$('#cdlg').dataset.key, target=$('#cdTarget').value;
+    if(!k||!target) return;
+    let moved=0;
+    S.stations.forEach(s=>{ if(s.cat===k){ s.cat=target; moved++; } });
+    S.cats=S.cats.filter(c=>c.key!==k);
+    S.cur=target;
+    closeCatDialog(); afterChange(); renderAll();
+    toast(`已把 ${moved} 个电台移到「${catName(target)}」并删除该分类`); return;
+  }
+  if(e.target.closest('#cdKill')){
+    const k=$('#cdlg').dataset.key;
+    const n=S.stations.filter(s=>s.cat===k).length;
+    if(!confirm('确定连同这 '+n+' 个电台一起删除？')) return;
+    S.stations=S.stations.filter(s=>s.cat!==k);
+    S.cats=S.cats.filter(c=>c.key!==k);
+    S.cur=firstCat();
+    closeCatDialog(); afterChange(); renderAll();
+    toast('分类和它的 '+n+' 个电台已删除'); return;
+  }
+
+  const ce=e.target.closest('[data-cedit]');
+  if(ce){ e.stopPropagation(); openCatDialog('edit',ce.dataset.cedit); return; }
+  const ca=e.target.closest('[data-cadd]');
+  if(ca){ openCatDialog('new'); return; }
+
   const oth=e.target.closest('[data-other]');
   if(oth){ S.cur=oth.dataset.other; S.page=1; renderAll(); return; }
   const cat=e.target.closest('[data-cat]');
-  if(cat){ S.cur=cat.dataset.cat; S.page=1; S.q=''; $('#q').value=''; renderAll(); return; }
+  if(cat){ S.cur=cat.dataset.cat; S.page=1; S.q=''; if($('#q')) $('#q').value=''; renderAll(); return; }
+
   const del=e.target.closest('[data-del]');
   if(del){ const row=del.closest('.row'); delStation(Number(row.dataset.i)); return; }
+
   const vdel=e.target.closest('[data-vdel]');
   if(vdel){
     const row=vdel.closest('.ver-row'); const i=Number(row.dataset.i);
@@ -690,8 +870,22 @@ $('#rows').addEventListener('input',e=>{
   afterChange();
 });
 $('#rows').addEventListener('change',e=>{
-  const inp=e.target.closest('input[data-f="hls"]'); if(inp){
-    const row=inp.closest('.row'); const s=S.stations[Number(row.dataset.i)]; if(s){ s.hls=inp.checked; afterChange(); }
+  const hls=e.target.closest('input[data-f="hls"]');
+  if(hls){
+    const s=S.stations[Number(hls.closest('.row').dataset.i)];
+    if(s){ s.hls=hls.checked; afterChange(); }
+    return;
+  }
+  const sel=e.target.closest('select[data-f="cat"]');
+  if(sel){
+    const row=sel.closest('.row'); const s=S.stations[Number(row.dataset.i)];
+    if(!s) return;
+    const to=sel.value;
+    if(s.cat===to) return;
+    s.cat=to;
+    afterChange();
+    if(to!==S.cur){ renderSide(); renderTable(); toast('已移到「'+catName(to)+'」'); }
+    else renderSide();
   }
 });
 
@@ -720,7 +914,6 @@ $('#rows').addEventListener('dragover',e=>{
   $$('.row.over-before,.row.over-after').forEach(x=>x.classList.remove('over-before','over-after'));
   row.classList.add(after?'over-after':'over-before');
 });
-function $$(sel){ return Array.prototype.slice.call(document.querySelectorAll(sel)) }
 $('#rows').addEventListener('dragleave',e=>{
   const row=e.target.closest('.row'); if(row) row.classList.remove('over-before','over-after');
 });
@@ -733,21 +926,22 @@ $('#rows').addEventListener('drop',e=>{
   const from=dragGi; dragGi=null;
   reorder(from,to,after);
 });
-$('#rows').addEventListener('dragend',e=>{
+$('#rows').addEventListener('dragend',()=>{
   $$('.row').forEach(x=>{x.classList.remove('over-before','over-after','dragging');x.draggable=false});
   dragGi=null;
 });
 
 /* 搜索 / 每页 / 新增 */
 $('#q').addEventListener('input',e=>{ S.q=e.target.value; S.page=1; renderTable(); });
-$('#perSel').addEventListener('change',e=>{ S.per=Number(e.target.value)||50; S.page=1; renderTable(); });
+$('#perSel').addEventListener('change',e=>{ S.per=Number(e.target.value)||25; S.page=1; renderTable(); });
 $('#addBtn').addEventListener('click',()=>{
   if(S.cur==='versions'){
     S.versions.push({icon:'🎵',label:'新版',href:'./'});
     afterChange(); renderAll();
     setTimeout(()=>{ const els=$$('.ver-row'); const last=els[els.length-1]; last&&last.querySelector('input[data-f="label"]').focus(); },40);
-    toast('已加一个入口：填图标、名称和链接'); return;
+    toast('已加一个入口：填图标、名称和链接，再点发布'); return;
   }
+  if(!S.cats.length) return toast('先建一个分类');
   addStation();
 });
 $('#pubBtn').addEventListener('click',publish);
@@ -757,12 +951,14 @@ $('#gateBtn').addEventListener('click',()=>connect($('#tokenInput').value));
 $('#gateForget').addEventListener('click',()=>{ store.set('pat',''); $('#tokenInput').value=''; $('#gateErr').textContent='已清除本机保存的 Token'; });
 $('#tokenInput').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); connect($('#tokenInput').value); } });
 document.addEventListener('keydown',e=>{
-  if(e.key==='/'&&!/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)){ e.preventDefault(); $('#q').focus(); }
+  if(e.key==='Escape'){ const d=$('#cdlg'); if(d&&!d.classList.contains('hidden')){ closeCatDialog(); return; } }
+  if(e.key==='/'&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)){ e.preventDefault(); const q=$('#q'); if(q&&!q.closest('.hidden')) q.focus(); }
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='s'){ e.preventDefault(); if(!$('#pubBtn').disabled) publish(); }
 });
-window.addEventListener('beforeunload',e=>{
-  if(dirty()){ saveDraftSoon(); }
+$('#cdlg').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&(e.target.id==='cdName'||e.target.id==='cdColor')){ e.preventDefault(); saveCatDialog(); }
 });
+window.addEventListener('beforeunload',()=>{ if(dirty()) saveDraftSoon(); });
 
 /* ================= 启动 ================= */
 (async function boot(){
