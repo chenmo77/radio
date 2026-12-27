@@ -1,0 +1,1864 @@
+<!DOCTYPE html>
+<!--
+  HellYell 电台 · 电台随身听（重设计版，参考 zhaotab.com/radio 的信息结构）
+  · 数据：chinese-music.json / foreign-music.json / news-comprehensive.json / huaijiu-musiclist.json / qiche-musiclist.json
+          页面优先 fetch 同目录 JSON，失败时使用内联快照；日常增删电台只改 JSON 即可（快照为离线兜底，偶尔同步一次）
+  · 配色：默认跟随访客本地时间，07:00–18:00 浅色，其余深色；右上角按钮循环切换 自动/浅色/深色
+  · 交互：拖动刻度盘调台｜拖动音量旋钮｜睡眠定时｜收藏｜最近选台｜频道播放列表（随机/顺序/单曲）
+-->
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>HellYell 电台 · 让美好发声</title>
+<meta name="description" content="HellYell 电台随身听：中文音乐台、国际音乐台、新闻综合台，以及 HellYell 自制怀旧电台与汽车电台。点一下开机，拧旋钮调台。">
+<meta name="theme-color" content="#f3ebdd">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23241a12'/%3E%3Crect x='12' y='22' width='40' height='26' rx='4' fill='%23ffc46b'/%3E%3Ccircle cx='24' cy='35' r='6' fill='%23241a12'/%3E%3Crect x='34' y='29' width='13' height='2.5' fill='%23241a12'/%3E%3Crect x='34' y='35' width='13' height='2.5' fill='%23241a12'/%3E%3Crect x='34' y='41' width='9' height='2.5' fill='%23241a12'/%3E%3Cpath d='M46 22 54 12' stroke='%23241a12' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+/* ============ 设计变量 ============ */
+:root{
+  --paper:#f3ebdd; --paper-2:#ece1cd; --card:#fffaf1; --card-2:#fbf2e3;
+  --ink:#241a12; --ink-2:#4b3c2d; --muted:#8b7a66;
+  --line:#e3d5bf; --line-2:#d2bfa3;
+  --accent:#bf3b2b; --accent-soft:#f6e2dc; --brass:#b8893c;
+  --lcd:#3a1613; --lcd-text:#ffd7a6; --lcd-dim:#b98d7b;
+  --wood-1:#5a3f2a; --wood-2:#33221712;
+  --shadow:0 18px 40px -22px rgba(58,38,20,.5);
+  --radius:18px;
+}
+html[data-theme="dark"]{
+  --paper:#14100d; --paper-2:#1a1411; --card:#211a15; --card-2:#191310;
+  --ink:#f4e9d9; --ink-2:#e0cfb8; --muted:#a2917c;
+  --line:#382b21; --line-2:#4d3c2d;
+  --accent:#e2624a; --accent-soft:#3a201a; --brass:#d3a35c;
+  --lcd:#2a0f0d; --lcd-text:#ffcf94; --lcd-dim:#9d7365;
+  --shadow:0 18px 40px -20px rgba(0,0,0,.7);
+}
+*{box-sizing:border-box}
+html,body{margin:0;max-width:100%}
+html{overflow-x:hidden}
+body{
+  background:
+    radial-gradient(1200px 420px at 82% -12%, rgba(191,59,43,.10), transparent 62%),
+    radial-gradient(900px 380px at 6% 0%, rgba(184,137,60,.13), transparent 60%),
+    var(--paper);
+  color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:15px; line-height:1.6;
+  padding-bottom:calc(26px + env(safe-area-inset-bottom));
+  -webkit-font-smoothing:antialiased;
+}
+html[data-theme="dark"] body{
+  background:
+    radial-gradient(1200px 420px at 82% -12%, rgba(226,98,74,.12), transparent 62%),
+    radial-gradient(900px 380px at 6% 0%, rgba(211,163,92,.10), transparent 60%),
+    var(--paper);
+}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input{font:inherit;color:inherit}
+::selection{background:var(--accent);color:#fff}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.serif{font-family:"Noto Serif SC","Songti SC","Source Han Serif SC",STSong,serif}
+.wrap{width:min(1240px,calc(100% - 40px));margin:0 auto}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ============ 顶栏 ============ */
+.topbar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--paper) 86%,transparent);backdrop-filter:saturate(140%) blur(14px);border-bottom:1px solid var(--line)}
+.topbar-in{display:flex;align-items:center;gap:18px;min-height:70px}
+.brand{display:flex;align-items:center;gap:11px;flex:none}
+.brand-mark{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(160deg,#33241a,#1d1410);color:var(--lcd-text);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 8px 18px -10px rgba(0,0,0,.9)}
+.brand-name{font-size:17px;font-weight:700;letter-spacing:.02em;line-height:1.15}
+.brand-sub{font-size:11px;color:var(--muted);letter-spacing:.16em}
+.brand-hero{gap:12px;color:var(--ink);text-decoration:none}
+.brand-hero .brand-mark{width:44px;height:44px;border-radius:13px}
+.brand-hero .brand-mark svg{width:24px;height:24px}
+.brand-hero .brand-txt{display:flex;flex-direction:column;gap:2px}
+.brand-hero .brand-name{font-size:19px;line-height:1.1}
+.brand-hero .brand-sub{font-size:11.5px;display:block;letter-spacing:.14em}
+.search{position:relative;flex:1;max-width:460px}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--muted)}
+.search input{width:100%;height:42px;border-radius:999px;border:1px solid var(--line-2);background:var(--card);padding:0 44px 0 42px;outline:none;transition:.2s}
+.search input::placeholder{color:var(--muted)}
+.search input:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.search kbd{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 6px;background:var(--card-2)}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+.icon-btn{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;border:1px solid var(--line);background:var(--card);color:var(--ink-2);transition:.18s;position:relative}
+.icon-btn:hover{border-color:var(--line-2);transform:translateY(-1px);color:var(--accent)}
+.icon-btn svg{width:18px;height:18px}
+.icon-btn .mode-tag{position:absolute;right:3px;bottom:1px;font-size:8px;letter-spacing:0;line-height:1;color:var(--muted);background:var(--card);padding:1px 2px;border-radius:3px}
+.pill-btn{height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--ink-2);transition:.18s}
+.pill-btn:hover{border-color:var(--line-2);color:var(--accent)}
+.pill-btn svg{width:16px;height:16px}
+.pill-btn .dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.pill-btn.on{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+.pill-btn .num{font-variant-numeric:tabular-nums}
+.fav-count{font-variant-numeric:tabular-nums}
+
+/* ============ 主区（一屏两栏） ============ */
+main{padding-top:26px}
+.app{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.left{display:flex;flex-direction:column;gap:14px;min-width:0}
+
+/* 右侧播放列表 */
+.panel{border:1px solid var(--line);border-radius:18px;background:var(--card);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px 9px}
+.panel-title{font-size:13px;font-weight:700;letter-spacing:.04em;display:flex;align-items:baseline;gap:8px}
+.panel-title small{font-size:11px;font-weight:400;color:var(--muted);letter-spacing:.04em}
+.panel .filters{margin:0;padding:11px 4px 10px 12px;flex:1;min-width:0}
+.chips-wrap{border-bottom:1px solid var(--line)}
+.panel .chip{height:29px;padding:0 9px;font-size:11.5px;gap:5px}
+@media (min-width:981px){.panel .panel-list{padding-bottom:46px}}
+
+.panel .chip b{font-size:10.5px}
+
+/* ---------- 管理模式：四个清单 ---------- */
+.mgr{padding:4px 0 8px}
+.mgr-sec{border-bottom:1px solid var(--line)}
+.mgr-sec:last-of-type{border-bottom:none}
+.mgr-hd{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--card);border-bottom:1px solid var(--line)}
+.mgr-t{font-size:12.5px;font-weight:700;letter-spacing:.05em}
+.mgr-hd b{font-size:11px;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
+.mgr-add{margin-left:auto;height:26px;padding:0 10px;border-radius:8px;border:1px dashed var(--accent);background:var(--accent-soft);color:var(--accent);font-size:11.5px;font-weight:700;transition:.16s}
+.mgr-add:hover{background:var(--accent);color:#fff;border-style:solid}
+.mgr-row{display:grid;grid-template-columns:minmax(0,1fr) 92px 28px;grid-template-areas:"name tag del" "url url url";gap:5px 6px;padding:6px 12px 6px 28px;position:relative}
+.mgr-grip{position:absolute;left:4px;top:6px;height:30px;width:18px;display:grid;place-items:center;color:var(--ink-2);opacity:.7;
+  font-size:12px;letter-spacing:-1.5px;line-height:1;cursor:grab;user-select:none;-webkit-user-select:none;border-radius:4px}
+.mgr-row:hover .mgr-grip{background:rgba(0,0,0,.06)}
+.mgr-row:hover .mgr-grip{opacity:.85;color:var(--accent)}
+.mgr-row:active .mgr-grip{cursor:grabbing}
+.mgr-row.dragging{opacity:.4}
+.mgr-row.drop-before{box-shadow:inset 0 2px 0 var(--accent)}
+.mgr-row.drop-after{box-shadow:inset 0 -2px 0 var(--accent)}
+.mgr-row .mgr-name{grid-area:name}
+.mgr-row .mgr-tag{grid-area:tag;text-align:center}
+.mgr-row .mgr-url{grid-area:url}
+.mgr-row .mgr-del{grid-area:del;align-self:center}
+.mgr-row.vrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 28px;grid-template-areas:"vt vh vd";padding:5px 12px}
+.mgr-row.vrow .mgr-vtext{grid-area:vt}
+.mgr-row.vrow .mgr-vhref{grid-area:vh}
+.mgr-row.vrow .mgr-del{grid-area:vd}
+.mgr-row input{min-width:0;height:30px;border:1px solid var(--line);background:var(--card-2);border-radius:7px;padding:0 8px;font-size:12.5px;font-family:inherit;color:var(--ink)}
+.mgr-row input::placeholder{color:var(--muted);opacity:.8}
+.mgr-row input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);background:var(--card)}
+.mgr-tag{font-size:11.5px!important;letter-spacing:.02em}
+.mgr-del{flex:none;width:28px;height:28px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:12px;line-height:1;transition:.16s}
+.mgr-del:hover{border-color:#c0392b;color:#c0392b;background:rgba(192,57,43,.1)}
+.mgr-empty{padding:9px 12px;font-size:11.5px;color:var(--muted)}
+.mgr-tip{margin:10px 12px 6px;font-size:11px;line-height:1.65;color:var(--muted)}
+body.manage .panel .filters{display:none}
+.panel-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;-ms-overflow-style:none}
+.panel-list::-webkit-scrollbar{width:0;height:0;display:none}
+.panel{position:relative}
+.sb-rail{position:absolute;right:5px;top:0;height:0;width:4px;border-radius:99px;background:rgba(0,0,0,.22);opacity:0;transition:opacity .25s .6s,background .2s;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(255,222,178,.1)}
+.panel:hover .sb-rail,.panel.scrolling .sb-rail{opacity:1;transition-delay:0s}
+.sb-thumb{position:absolute;left:0;top:0;width:4px;border-radius:99px;background:linear-gradient(180deg,#f8dcae,#c08a4e);box-shadow:0 0 7px rgba(255,196,107,.45);will-change:transform}
+.panel:hover .sb-thumb{background:linear-gradient(180deg,#ffe9c6,#d49a5a)}
+html[data-theme="light"] .sb-rail{background:rgba(120,80,40,.12);box-shadow:inset 0 0 0 1px rgba(150,100,50,.16)}
+html[data-theme="light"] .sb-thumb{background:linear-gradient(180deg,#d9ac6e,#a2662f)}
+.panel-list .list{border:none;border-radius:0;background:none}
+.panel-list .row{padding:10px 12px;gap:10px}
+.panel-list .row-no{width:24px;font-size:11px}
+.panel-list .more-wrap{margin:10px 0 14px}
+.panel-foot{display:flex;align-items:center;gap:14px;padding:9px 14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted);flex:none;flex-wrap:wrap}
+.panel-foot a:hover,.panel-foot button:hover{color:var(--accent)}
+.panel-note{margin-left:auto;opacity:.7}
+body.admin .panel-list{padding-bottom:46px}
+
+@media (min-width:981px){
+  html,body{height:100%}
+  body{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+  body>main{flex:1;min-height:0;margin:0 auto;padding:16px 0 16px;display:flex}
+  .app{flex:1;min-height:0;grid-template-columns:minmax(0,1fr) clamp(440px,36vw,510px);gap:18px;align-items:stretch}
+  .left{min-height:0;justify-content:flex-start}
+  .left .radio{flex:1;min-height:0;display:flex;flex-direction:column}
+  /* 喇叭在上、刻度盘在中、屏在下；刻度盘高度跟 LCD 走，剩下的高度全给喇叭 */
+  .left .rp-grid{flex:1;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto auto;gap:12px}
+  .left .stage{gap:12px;min-height:0}
+  .left .dial-col{min-height:0}
+  .left #lcdName{font-size:26px;line-height:1.16}
+  .left .lcd-meta{font-size:12.5px}
+  .left .lcd-top{font-size:10px}
+  .left .lcd{min-height:104px}
+  .left .lcd-bars{width:78px;height:24px}
+  /* 管理条会占掉底部高度，收音机随之等比压缩，避免 LCD 被切 */
+  body.admin .left #lcdName{font-size:22px}
+}
+@media (max-width:980px){
+  .panel-list{max-height:none;overflow-y:auto;overscroll-behavior:contain}
+}
+
+.hero-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;letter-spacing:.18em;color:var(--accent);font-weight:700;text-transform:uppercase}
+.eyebrow i{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:blink 1.6s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.18}}
+.ver-links{display:inline-flex;align-items:center;gap:6px}
+.ver-link{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:11.5px;letter-spacing:.04em;text-decoration:none;transition:.18s;white-space:nowrap}
+.ver-link b{font-weight:400;font-size:13px;line-height:1}
+.ver-link:hover{color:var(--ink);border-color:var(--accent);background:var(--accent-soft)}
+.hero-title{margin:0;font-size:clamp(32px,4.2vw,50px);line-height:1.1;font-weight:700;letter-spacing:.02em}
+.hero-title em{font-style:normal;color:var(--accent)}
+.hero-note{color:var(--muted);font-size:13.5px;max-width:520px}
+
+/* ---------- 收音机面板 ---------- */
+.radio{
+  position:relative;border-radius:26px;padding:20px;
+  background:
+    linear-gradient(155deg,#5d4129 0%,#4a3121 42%,#332215 100%);
+  box-shadow:inset 0 1px 0 rgba(255,228,190,.22),inset 0 -2px 6px rgba(0,0,0,.5),0 26px 60px -30px rgba(44,26,10,.9);
+  border:1px solid rgba(255,222,178,.16);
+  color:#f7ead6;
+}
+html[data-theme="dark"] .radio{background:linear-gradient(155deg,#3a2718 0%,#2b1c11 45%,#1b120a 100%)}
+html[data-theme="dark"] .lcd{background:linear-gradient(180deg,#46201a,#1c0907);border-color:#63322a}
+.radio::before{content:"";position:absolute;inset:0;border-radius:26px;pointer-events:none;opacity:.28;
+  background:repeating-linear-gradient(92deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,.06) 1px 3px,rgba(0,0,0,0) 3px 6px);}
+.screw{position:absolute;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f0d7ab,#8b6a3e 55%,#4a3320);box-shadow:0 1px 2px rgba(0,0,0,.6);opacity:.85}
+.screw::after{content:"";position:absolute;left:1.5px;right:1.5px;top:50%;height:1px;background:rgba(0,0,0,.45);transform:rotate(28deg)}
+.radio .s1{left:12px;top:12px}.radio .s2{right:12px;top:12px}.radio .s3{left:12px;bottom:12px}.radio .s4{right:12px;bottom:12px}
+.rp-grid{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto auto;gap:12px;align-items:stretch}
+/* 喇叭 → 刻度盘 → 屏：喇叭吃掉剩下的高度 */
+.stage{display:flex;flex-direction:column;gap:12px;min-height:0;flex:1}
+
+/* 调谐刻度盘 */
+.dial{border-radius:14px;padding:8px 14px 5px;height:var(--dialh,104px);background:linear-gradient(180deg,#f6e7c8,#e8d3ab 55%,#dcc094);box-shadow:inset 0 2px 8px rgba(60,35,10,.35),inset 0 -1px 0 rgba(255,255,255,.6);border:1px solid #c8a97c;position:relative;outline-offset:2px;display:flex;flex-direction:column;min-width:0}
+.dial-in{position:relative;flex:1;min-height:0}
+.ticks{position:absolute;inset:17px 0 14px;display:flex;align-items:flex-start;justify-content:space-between}
+.tick{width:1px;height:clamp(4px,26%,9px);background:#5f4322;opacity:.5;align-self:flex-start}
+.tick.major{height:clamp(11px,100%,46px);opacity:.92;width:1.4px;background:#4a3319}
+.tick.mid{height:clamp(7px,58%,26px);opacity:.72;background:#54391c}
+.tick.small{height:clamp(5px,38%,14px);opacity:.56}
+.freq{position:absolute;left:0;right:0;bottom:3px;display:flex;justify-content:space-between;font-size:10.5px;color:#4a3113;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.freq span:nth-child(2),.freq span:nth-child(4){opacity:.55;font-weight:600}
+.needle{position:absolute;top:3px;bottom:17px;width:2px;border-radius:99px;background:linear-gradient(180deg,#ff7060 0%,#f5221a 45%,#cf0d0a 100%);box-shadow:0 0 3px rgba(255,56,42,.85),0 0 8px rgba(255,44,34,.4);transform:translateX(-50%);transition:left .55s cubic-bezier(.22,.9,.16,1);left:18%;will-change:left}
+.needle::before{content:"";position:absolute;left:0;right:0;top:0;bottom:0;border-radius:99px;background:#ff8b78;opacity:.4;filter:blur(.6px)}
+.needle::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:7px;transform:translateX(-50%);border-radius:99px;background:radial-gradient(closest-side,rgba(255,60,46,.3),rgba(255,60,46,0));filter:blur(2.5px);pointer-events:none}
+.dial-mark{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;font-size:9.5px;letter-spacing:.18em;color:#6b4a24;opacity:.75;font-weight:700}
+.dial-mark em{font-style:normal;display:inline-flex;align-items:center;gap:5px}
+.dial-mark i{width:14px;height:5px;border:1px solid #6b4a24;border-radius:1px;opacity:.6}
+/* 喇叭（整机身宽，吃掉剩余高度） */
+.speaker{position:relative;flex:1 1 auto;min-height:64px;border-radius:14px;overflow:hidden;border:1px solid #c8a97c;
+  background:radial-gradient(circle,#6b4a24 1.6px,rgba(107,74,36,0) 1.9px) 3px 3px/7px 7px,
+             linear-gradient(160deg,#dcbd90,#c69c6a 52%,#a87c4b);
+  box-shadow:inset 0 2px 10px rgba(60,35,10,.32),inset 0 -1px 0 rgba(255,255,255,.45),0 2px 8px -4px rgba(0,0,0,.6)}
+.speaker::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,246,224,.13),rgba(255,246,224,0) 30%),
+             radial-gradient(120% 80% at 50% 118%,rgba(58,32,6,.22),rgba(58,32,6,0) 64%)}
+.spk-ring{position:absolute;left:50%;top:50%;width:min(46%,240px);aspect-ratio:1/1;transform:translate(-50%,-50%) scale(.4);border-radius:50%;
+  border:1.5px solid rgba(255,244,222,.75);opacity:0;pointer-events:none}
+.radio.live .spk-ring{animation:spread 2.6s cubic-bezier(.2,.6,.3,1) infinite}
+.radio.live .spk-ring:nth-of-type(1){animation-delay:0s}
+.radio.live .spk-ring:nth-of-type(2){animation-delay:.85s}
+.radio.live .spk-ring:nth-of-type(3){animation-delay:1.7s}
+@keyframes spreadFlat{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.55)}
+  20%{opacity:.5}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(1.5)}
+}
+@keyframes spread{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.35)}
+  18%{opacity:.55}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(2.6)}
+}
+.dial-col{display:flex;flex-direction:column;min-width:0;flex:none}
+.lcd{flex:none}
+
+/* LCD 屏 */
+.lcd{border-radius:14px;padding:9px 14px 11px;background:linear-gradient(180deg,#57241e,#280e0b);border:1px solid #7a3a2e;box-shadow:inset 0 2px 10px rgba(0,0,0,.7),0 1px 0 rgba(255,235,200,.18);color:var(--lcd-text);display:flex;flex-direction:column;gap:2px;overflow:hidden;position:relative;min-height:0;height:auto}
+.lcd::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,rgba(0,0,0,0) 1px 3px);opacity:.5}
+.lcd-top{display:flex;align-items:center;justify-content:flex-end;gap:10px 12px;flex-wrap:wrap;color:var(--lcd-dim);font-size:10.5px;letter-spacing:.16em;font-variant-numeric:tabular-nums;}
+.radio-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px 8px;min-height:34px;flex-wrap:wrap}
+.ver-links{display:inline-flex;align-items:center;gap:6px}
+.radio-top .ver-links{gap:6px;margin-left:auto}
+.radio-top .ver-link{height:27px;padding:0 10px;font-size:11px;gap:5px;border-color:rgba(255,222,178,.24);background:rgba(0,0,0,.2);color:rgba(247,234,214,.78)}
+.radio-top .ver-link b{font-size:12.5px}
+.radio-top .ver-link:hover{color:#fff3e2;border-color:rgba(255,214,168,.62);background:rgba(255,225,185,.14)}
+.brand-radio{gap:10px;color:#f7ead6;text-decoration:none;letter-spacing:0;flex:none}
+.brand-radio .brand-mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(160deg,rgba(0,0,0,.34),rgba(0,0,0,.12));box-shadow:inset 0 0 0 1px rgba(255,222,178,.22),0 2px 6px -3px rgba(0,0,0,.6);color:#f3d7a8}
+.brand-radio .brand-mark svg{width:19px;height:19px}
+.brand-radio .brand-txt{display:flex;flex-direction:column;gap:1px}
+.brand-radio .brand-name{font-size:18px;line-height:1.1;color:#f9eeda;letter-spacing:.01em}
+.brand-radio .brand-sub{font-size:10.5px;line-height:1.1;letter-spacing:.14em;color:rgba(247,234,214,.55)}
+.brand-radio:hover .brand-sub{color:rgba(255,222,178,.85)}
+.lcd-led{display:inline-flex;align-items:center;gap:5px;color:var(--lcd-dim);font-weight:700;transition:color .25s}
+.lcd-led i{width:7px;height:7px;border-radius:50%;background:#ff4a2e;box-shadow:0 0 8px #ff4a2e;opacity:0;transition:opacity .2s,background .2s,box-shadow .2s}
+.lcd-led.buf{color:#ffcd8a}
+.lcd-led.buf i{opacity:1;background:#ffb648;box-shadow:0 0 9px #ffb648;animation:blink .5s steps(1,end) infinite}
+.lcd-led.on{color:#9ee6b6}
+.lcd-led.on i{opacity:1;background:#5ae08b;box-shadow:0 0 9px rgba(90,224,139,.95),0 0 18px rgba(90,224,139,.45)}
+.lcd-line{display:flex;align-items:baseline;gap:clamp(7px,.9vw,13px);min-width:0}
+.lcd-no{flex:none;display:inline-flex;align-items:baseline;gap:.18em;color:var(--lcd-text);
+  font-family:"DIN Alternate","Bahnschrift SemiBold","Arial Narrow",Arial,sans-serif;font-weight:700;
+  font-size:clamp(19px,1.55vw,24px);letter-spacing:.05em;font-variant-numeric:tabular-nums;opacity:.95}
+.lcd-no b{font-size:.55em;font-weight:600;letter-spacing:.2em;opacity:.72}
+.lcd-no em{font-style:normal;line-height:1}
+.lcd-name{font-size:clamp(15px,1.42vw,19.5px);font-weight:600;line-height:1.2;letter-spacing:.07em;margin:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;color:var(--lcd-text)}
+.lcd-meta{font-size:11.5px;color:var(--lcd-dim);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lcd-main{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;min-height:0;flex:1}
+.lcd-mid{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;flex:1}
+.lcd-bars{display:flex;align-items:flex-end;gap:3px;height:20px;width:62px;flex:none}
+.lcd-bars i{--peak:18px;--dur:.9s;width:3px;background:linear-gradient(180deg,var(--lcd-text),rgba(255,196,107,.25));border-radius:2px;height:5px;opacity:.5;transition:.2s}
+.lcd-bars i:nth-last-child(-n+3){background:linear-gradient(180deg,#e05a38,rgba(160,40,24,.35))}
+.lcd-bars.on i:nth-last-child(-n+3){background:linear-gradient(180deg,#ff7a4e,rgba(220,60,34,.6))}
+.lcd-bars.on i{opacity:.95;animation:bars var(--dur) ease-in-out infinite alternate}
+.lcd-bars.on i:nth-child(1){--peak:13px;--dur:.74s;animation-delay:-.10s}
+.lcd-bars.on i:nth-child(2){--peak:19px;--dur:.58s;animation-delay:-.36s}
+.lcd-bars.on i:nth-child(3){--peak:9px;--dur:1.02s;animation-delay:-.22s}
+.lcd-bars.on i:nth-child(4){--peak:16px;--dur:.66s;animation-delay:-.51s}
+.lcd-bars.on i:nth-child(5){--peak:21px;--dur:.86s;animation-delay:-.05s}
+.lcd-bars.on i:nth-child(6){--peak:8px;--dur:1.14s;animation-delay:-.40s}
+.lcd-bars.on i:nth-child(7){--peak:15px;--dur:.62s;animation-delay:-.27s}
+.lcd-bars.on i:nth-child(8){--peak:12px;--dur:.94s;animation-delay:-.60s}
+.lcd-bars.on i:nth-child(9){--peak:18px;--dur:.70s;animation-delay:-.14s}
+.lcd-bars.on i:nth-child(10){--peak:10px;--dur:1.06s;animation-delay:-.44s}
+@keyframes bars{from{height:4px}to{height:var(--peak,18px)}}
+
+/* 底部：搜索行 / 控制行 / 音量 */
+.rp-search{display:flex;align-items:center;gap:10px;min-width:0}
+.radio-search{position:relative;flex:1;min-width:0;max-width:none}
+.radio-search svg{color:rgba(255,236,208,.5)}
+.radio-search input{height:40px;border-radius:999px;border:1px solid rgba(255,225,185,.22);background:rgba(0,0,0,.26);color:#ffe9c8;padding:0 40px 0 40px}
+.radio-search input::placeholder{color:rgba(255,236,208,.42)}
+.radio-search input:focus{border-color:rgba(255,214,168,.75);box-shadow:0 0 0 3px rgba(255,214,168,.13);background:rgba(0,0,0,.34)}
+.radio-search kbd{background:rgba(255,255,255,.07);border-color:rgba(255,225,185,.2);color:rgba(255,236,208,.5)}
+
+.lucky-btn{flex:none;height:40px;padding:0 15px;border:1px solid rgba(255,225,185,.28);border-radius:11px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:12.5px;letter-spacing:.02em;color:#ffe2b8;background:rgba(255,225,185,.07);transition:.18s;white-space:nowrap}
+.lucky-btn:hover{background:rgba(255,225,185,.16);border-color:rgba(255,225,185,.5)}
+.lucky-btn svg{width:15px;height:15px}
+
+.rp-ctrl{display:flex;align-items:center;gap:10px;min-width:0}
+.ctl-btn{flex:1 1 0;min-width:0;height:40px;border-radius:11px;border:1px solid rgba(255,225,185,.26);background:rgba(255,225,185,.06);color:#ffe2b8;display:grid;place-items:center;position:relative;transition:.18s;cursor:pointer}
+.ctl-btn:hover{background:rgba(255,225,185,.15);border-color:rgba(255,225,185,.48);color:#fff4e2}
+.ctl-btn:active{transform:translateY(1px)}
+.ctl-btn svg{width:18px;height:18px}
+.ctl-btn.on{background:linear-gradient(180deg,#ffd8a4,#d99a45);color:#2b1c11;border-color:#ffcf8a}
+/* 悬停文字提示 */
+.ctl-btn::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 9px);transform:translate(-50%,4px);
+  padding:4px 9px;border-radius:8px;background:rgba(22,13,7,.94);border:1px solid rgba(255,214,168,.28);color:#ffe9cd;
+  font-size:11.5px;letter-spacing:.04em;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .16s,transform .16s;z-index:6;
+  box-shadow:0 8px 18px -10px rgba(0,0,0,.9)}
+.ctl-btn:hover::after{opacity:1;transform:translate(-50%,0)}
+.ctl-btn.play{border-color:rgba(255,214,168,.42);background:radial-gradient(130% 130% at 32% 18%,rgba(255,238,212,.24),rgba(255,214,168,.06) 55%,rgba(0,0,0,.24));color:#ffe9cd}
+.ctl-btn.play svg{width:22px;height:22px}
+.ctl-btn.play.on{background:radial-gradient(130% 130% at 32% 18%,#fff2d8,#f0c68b 45%,#cf9048);color:#301f10;border-color:#ffe3b8;box-shadow:0 0 16px rgba(255,196,107,.5),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -6px 10px rgba(150,96,38,.45)}
+.sb-ico{display:inline-flex;align-items:center}
+.sb-ico svg{width:16px;height:16px}
+
+.rp-vol{display:flex;align-items:center;gap:10px;min-width:0;width:100%}
+.vol-hd{display:flex;align-items:center;gap:6px;flex:none;color:rgba(255,236,208,.6)}
+.vol-hd b{font-size:11px;font-weight:600;letter-spacing:.08em;font-variant-numeric:tabular-nums;color:#ffe2b8;opacity:.9}
+.vol-ico{display:inline-flex}
+.vol-ico svg{width:16px;height:16px}
+.vol-range{flex:1 1 auto;min-width:0;max-width:none;height:26px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;cursor:pointer;--p:80%}
+.vol-range::-webkit-slider-runnable-track{height:6px;border-radius:99px;
+  background:linear-gradient(90deg,#ffe0ae 0%,#e0a457 var(--p),rgba(255,236,208,.16) var(--p),rgba(255,236,208,.16) 100%);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.5),0 1px 0 rgba(255,235,200,.12)}
+.vol-range::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;margin-top:-5.5px;border-radius:50%;
+  background:radial-gradient(circle at 34% 28%,#fff6e6,#e8b878 55%,#b97c3c);border:1px solid rgba(255,244,226,.8);
+  box-shadow:0 2px 5px rgba(0,0,0,.55),0 0 10px rgba(255,196,107,.45)}
+.vol-range:hover::-webkit-slider-thumb{box-shadow:0 2px 6px rgba(0,0,0,.6),0 0 14px rgba(255,206,130,.7)}
+.vol-range:focus{outline:none}
+.vol-range:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 5px rgba(255,196,107,.28),0 2px 5px rgba(0,0,0,.5)}
+.vol-range::-moz-range-track{height:6px;border-radius:99px;background:rgba(255,236,208,.16)}
+.vol-range::-moz-range-progress{height:6px;border-radius:99px;background:linear-gradient(90deg,#ffe0ae,#e0a457)}
+.vol-range::-moz-range-thumb{width:15px;height:15px;border-radius:50%;border:1px solid rgba(255,244,226,.8);
+  background:radial-gradient(circle at 34% 28%,#fff6e6,#e8b878 55%,#b97c3c);box-shadow:0 2px 5px rgba(0,0,0,.55)}
+
+@media (max-width:980px){
+  .rp-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+  .rp-search,.rp-ctrl,.rp-vol{grid-column:1/-1}
+}
+@media (max-width:680px){
+  .rp-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+}
+
+/* 唱片架 */
+.shelf{margin-top:18px;border-top:1px dashed rgba(255,231,198,.18);padding-top:14px}
+.shelf-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.shelf-title{font-size:11.5px;letter-spacing:.2em;color:rgba(255,236,208,.72);font-weight:600}
+.shelf-clear{font-size:11px;color:rgba(255,236,208,.5)}
+.shelf-clear:hover{color:#ffd9a1}
+.shelf-list{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;overflow:hidden;min-height:74px}
+@media (orientation:portrait){.shelf-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.shelf-empty{font-size:12px;color:rgba(255,236,208,.45);display:flex;align-items:center;gap:8px;padding:14px 0}
+.shelf-item{min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;border-radius:12px;padding:8px;transition:.18s;border:1px solid transparent}
+.shelf-item:hover{background:rgba(255,236,208,.08);border-color:rgba(255,236,208,.16)}
+.shelf-item.on{background:rgba(255,236,208,.13);border-color:rgba(255,214,166,.4)}
+.shelf-disc{width:56px;height:56px;border-radius:50%;position:relative;background:conic-gradient(from 0deg,#1b1512,#3a2a1f 12%,#181210 24%,#3a2a1f 36%,#181210 48%,#3a2a1f 60%,#181210 72%,#3a2a1f 84%,#181210 100%);box-shadow:0 4px 10px rgba(0,0,0,.5);display:grid;place-items:center}
+.shelf-disc::before{content:"";position:absolute;inset:6px;border-radius:50%;background:repeating-radial-gradient(circle,rgba(255,255,255,.045) 0 1px,rgba(0,0,0,0) 1px 3px)}
+.shelf-disc span{position:relative;width:22px;height:22px;border-radius:50%;background:var(--dl,var(--accent));display:grid;place-items:center;font-size:8px;font-weight:800;color:#fff;letter-spacing:0}
+.shelf-item.on .shelf-disc{animation:spin 5s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.shelf-name{width:100%;font-size:12px;line-height:1.35;color:#f0e0c9;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* ---------- 区块通用 ---------- */
+.section{margin-top:38px}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:14px;flex-wrap:wrap}
+.sec-title{font-size:22px;font-weight:700;letter-spacing:.01em;margin:0;display:flex;align-items:baseline;gap:10px}
+.sec-title small{font-size:12px;font-weight:400;color:var(--muted);letter-spacing:.06em}
+.sec-desc{font-size:12.5px;color:var(--muted);margin:5px 0 0}
+.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:999px;padding:3px;background:var(--card)}
+.seg button{padding:5px 12px;border-radius:999px;font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:5px}
+.seg button.on{background:var(--ink);color:var(--paper);font-weight:600}
+.seg svg{width:13px;height:13px}
+
+/* 精选推荐 */
+.feature{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:900px){.feature{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.feature{grid-template-columns:1fr}}
+.f-card{position:relative;display:flex;align-items:center;gap:13px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--card);transition:.2s;text-align:left;overflow:hidden}
+.f-card:hover{transform:translateY(-2px);border-color:var(--line-2);box-shadow:var(--shadow)}
+.f-card::after{content:"";position:absolute;right:-34px;bottom:-38px;width:104px;height:104px;border-radius:50%;background:var(--tint,transparent);opacity:.16;filter:blur(16px);pointer-events:none}
+.f-rank{font-family:"Noto Serif SC",STSong,serif;font-size:19px;font-weight:700;color:var(--brass);width:22px;flex:none;font-variant-numeric:tabular-nums}
+.f-disc{width:42px;height:42px;border-radius:50%;flex:none;background:conic-gradient(from 20deg,#241b15,#3d2c20 15%,#221913 30%,#3d2c20 45%,#221913 60%,#3d2c20 75%,#221913 90%,#241b15 100%);display:grid;place-items:center;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.f-disc span{width:16px;height:16px;border-radius:50%;background:var(--dl,var(--accent));display:block}
+.f-info{min-width:0;flex:1}
+.f-name{font-size:14.5px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.f-meta{font-size:11.5px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f-play{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;border:1px solid var(--line-2);color:var(--ink-2);transition:.18s}
+.f-card:hover .f-play{background:var(--accent);border-color:var(--accent);color:#fff}
+.f-play svg{width:13px;height:13px}
+
+/* 筛选 */
+.filters{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x;padding:2px 0 6px;scrollbar-width:none;scroll-behavior:smooth}
+.chips-wrap{position:relative;display:flex;align-items:center;background:var(--card)}
+.chips-wrap::after{content:"";position:absolute;top:0;bottom:1px;right:26px;width:36px;pointer-events:none;
+  background:linear-gradient(90deg,rgba(0,0,0,0),var(--card) 92%);opacity:0;transition:opacity .18s}
+.chips-wrap.more::after{opacity:1}
+.chips-nav{flex:none;width:24px;height:24px;margin:0 6px 0 0;border-radius:50%;
+  border:1px solid var(--line);background:var(--card);color:var(--ink-2);display:none;place-items:center;
+  font-size:14px;line-height:1;padding:0 0 1px;cursor:pointer;z-index:2;box-shadow:0 3px 8px -4px rgba(0,0,0,.55)}
+.chips-wrap.more .chips-nav{display:grid}
+.chips-nav:hover{color:var(--accent);border-color:var(--accent)}
+.filters::-webkit-scrollbar{display:none}
+.chip{flex:none;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink-2);font-size:13px;transition:.18s;white-space:nowrap}
+.chip b{font-size:11px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.chip:hover{border-color:var(--line-2);color:var(--accent)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:600}
+.chip.on b{color:color-mix(in srgb,var(--paper) 72%,transparent)}
+.chip.heart.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip svg{width:13px;height:13px}
+.lib-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:6px 0 16px;flex-wrap:wrap}
+.lib-count{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.lib-count b{color:var(--ink-2)}
+
+/* 卡片列表 */
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media (max-width:1120px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:820px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){.grid{grid-template-columns:1fr}}
+.st{position:relative;border:1px solid var(--line);border-radius:16px;background:var(--card);padding:14px;display:flex;gap:12px;align-items:flex-start;transition:.2s;overflow:hidden}
+.st:hover{transform:translateY(-2px);border-color:var(--line-2);box-shadow:var(--shadow)}
+.st.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset,var(--shadow)}
+.st.on::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)}
+.st-disc{width:44px;height:44px;border-radius:50%;flex:none;background:conic-gradient(from 0deg,#221a14,#3c2b20 14%,#1d1611 28%,#3c2b20 42%,#1d1611 56%,#3c2b20 70%,#1d1611 84%,#221a14 100%);display:grid;place-items:center;box-shadow:0 3px 9px rgba(0,0,0,.3);position:relative}
+.st-disc span{width:17px;height:17px;border-radius:50%;background:var(--dl,var(--accent));display:grid;place-items:center;font-size:7px;font-weight:800;color:#fff;letter-spacing:0}
+.st.on .st-disc{animation:spin 4.5s linear infinite}
+.st-body{min-width:0;flex:1}
+.st-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.st-badges:empty{display:none;margin:0}
+.badge{font-size:10px;letter-spacing:.06em;padding:1px 6px;border-radius:4px;border:1px solid var(--line);color:var(--muted);background:var(--card-2)}
+.badge.rec{color:#8d5e12;border-color:#e0c58d;background:#fbf1d8}
+html[data-theme="dark"] .badge.rec{color:#e9c07a;border-color:#5b452a;background:#2a2116}
+.badge.http{color:#a5433a;border-color:#e2b3ac;background:#fbeee9}
+html[data-theme="dark"] .badge.http{color:#e89b90;border-color:#5c332d;background:#2a1a17}
+.badge.live{color:#1f6f5e;border-color:#a9d3c7;background:#eaf5f1}
+html[data-theme="dark"] .badge.live{color:#8fd6c2;border-color:#2d5048;background:#16261f}
+.st-name{font-size:14.5px;font-weight:600;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.st-meta{font-size:11.5px;color:var(--muted);margin-top:4px;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-meta i{width:3px;height:3px;border-radius:50%;background:var(--line-2);flex:none}
+.st-act{display:flex;flex-direction:column;gap:6px;align-items:center}
+.st-play{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--card-2);border:1px solid var(--line);color:var(--ink-2);transition:.18s}
+.st:hover .st-play{background:var(--accent);border-color:var(--accent);color:#fff}
+.st-play svg{width:13px;height:13px}
+.st-fav{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;color:var(--line-2);transition:.18s}
+.st-fav svg{width:15px;height:15px}
+.st-fav:hover{color:var(--accent)}
+.st-fav.on{color:var(--accent)}
+.row-play{flex:none;color:var(--line-2);display:inline-flex;transition:.18s}
+.row-play svg{width:13px;height:13px}
+.row:hover .row-play{color:var(--accent)}
+.row.on .row-play{color:var(--accent)}
+
+/* 列表视图 */
+.list{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)}
+.row{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line);transition:.15s;text-align:left;width:100%}
+.row:last-child{border-bottom:none}
+.row:hover{background:var(--card-2)}
+.row.on{background:var(--accent-soft)}
+.row-no{width:30px;flex:none;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.row-disc{width:30px;height:30px;border-radius:50%;flex:none;background:conic-gradient(#241b15,#3b2a1f 25%,#1c1510 50%,#3b2a1f 75%,#241b15);display:grid;place-items:center}
+.row-disc span{width:11px;height:11px;border-radius:50%;background:var(--dl,var(--accent))}
+.row-main{min-width:0;flex:1;display:flex;flex-direction:column;justify-content:center;gap:1px}
+.row-name{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+.row-meta{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.row-badges{display:flex;gap:5px;flex:none}
+@media (max-width:680px){.row-badges{display:none}.row-no{width:22px}}
+.more-wrap{display:flex;justify-content:center;margin-top:18px}
+.more-btn{height:42px;padding:0 22px;border-radius:999px;border:1px solid var(--line-2);background:var(--card);font-size:13px;font-weight:600;color:var(--ink-2);transition:.18s}
+.more-btn:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px)}
+.empty{padding:56px 20px;text-align:center;border:1px dashed var(--line-2);border-radius:16px;color:var(--muted);font-size:13.5px;background:var(--card)}
+.empty b{display:block;color:var(--ink-2);font-size:16px;margin-bottom:6px;font-weight:600}
+
+/* 页脚 */
+.foot{margin-top:48px;padding:26px 0 8px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.foot-links{display:flex;gap:14px;flex-wrap:wrap}
+.foot a:hover{color:var(--accent)}
+.foot-note{max-width:620px;line-height:1.75}
+
+/* ============ 电台列表抽屉 ============ */
+.mask{position:fixed;inset:0;background:rgba(20,12,6,.45);backdrop-filter:blur(2px);z-index:70;opacity:0;pointer-events:none;transition:.25s}
+.mask.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;z-index:80;top:0;right:0;bottom:0;width:min(430px,100%);background:var(--paper);border-left:1px solid var(--line);transform:translateX(102%);visibility:hidden;transition:transform .3s cubic-bezier(.3,.9,.2,1),visibility .3s;display:flex;flex-direction:column;box-shadow:-30px 0 60px -30px rgba(30,18,8,.6)}
+.sheet.on{transform:translateX(0);visibility:visible}
+@media (max-width:640px){.sheet{top:auto;left:0;right:0;width:auto;height:76vh;border-left:none;border-top:1px solid var(--line);border-radius:20px 20px 0 0;transform:translateY(102%)}.sheet.on{transform:translateY(0);visibility:visible}}
+.sheet-head{padding:16px 18px 12px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;gap:12px}
+.sheet-title{font-size:17px;font-weight:700}
+.sheet-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+.sheet-close{margin-left:auto;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--muted);border:1px solid var(--line)}
+.sheet-close:hover{color:var(--accent);border-color:var(--line-2)}
+.sheet-close svg{width:15px;height:15px}
+.sheet-row{display:flex;align-items:center;gap:10px;padding:10px;border-radius:11px;width:100%;text-align:left;transition:.15s}
+.sheet-row:hover{background:var(--card)}
+.sheet-row.on{background:var(--accent-soft)}
+.sheet-row-main{min-width:0;flex:1}
+.sheet-row-name{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet-row-meta{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet-row-play{flex:none;color:var(--muted);display:inline-flex}
+.sheet-row-play svg{width:15px;height:15px}
+.sheet-empty{padding:26px 12px;text-align:center;color:var(--muted);font-size:13px}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translate(-50%,10px);z-index:90;background:rgba(28,18,10,.92);color:#fff4e6;font-size:13px;padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:.22s;box-shadow:0 12px 26px -14px rgba(0,0,0,.8);max-width:calc(100% - 40px)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:560px){
+  .lucky-btn .lucky-lbl{display:none}
+  .lucky-btn{width:40px;height:40px;padding:0;justify-content:center;gap:0;flex:none}
+  .lucky-btn svg{width:17px;height:17px}
+  .radio-search kbd{display:none}
+}
+@media (max-width:640px){
+  .topbar-in{flex-wrap:wrap;padding:10px 0;gap:8px}
+  .search{order:3;flex:1 1 100%;max-width:none;margin-top:2px}
+  .brand-sub{display:none}.search kbd{display:none}
+  .wrap{width:calc(100% - 28px)}
+  main{padding-top:18px}
+  .top-actions{gap:6px}
+  .pill-btn{padding:0 10px;height:34px;font-size:12.5px}
+  .icon-btn{width:34px;height:34px}
+}
+@media (max-width:420px){
+  .brand-name{font-size:15px}
+  .brand-mark{width:34px;height:34px;border-radius:10px}
+  .brand-mark svg{width:20px;height:20px}
+  .pill-btn .lbl{display:none}
+  .pill-btn{padding:0 11px;gap:5px}
+  #sleepBtn .lbl{display:none}
+  #sleepBtn.on .lbl{display:inline;letter-spacing:-.02em}
+  .rp-grid{grid-template-columns:minmax(0,1fr)}
+}
+
+/* ============ 管理模式（GitHub Token） ============ */
+body.admin{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+.sec-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
+.admin-add{display:none;height:30px;align-items:center;padding:0 12px;border-radius:999px;border:1px dashed var(--line-2);color:var(--muted);font-size:12px;white-space:nowrap}
+body.admin .admin-add{display:inline-flex}
+.admin-add:hover{color:var(--accent);border-color:var(--accent)}
+.st-edit,.st-del{display:none!important;place-items:center;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:12px;line-height:1;flex:none}
+body.admin .st-edit,body.admin .st-del{display:inline-grid!important}
+.st-admin{display:flex;gap:4px;align-items:center}
+.st-edit:hover{color:var(--accent);border-color:var(--accent)}
+.st-del:hover{color:#fff;background:#c0392b;border-color:#c0392b}
+.edit-card{grid-column:1/-1;border:1px dashed var(--accent);border-radius:14px;background:var(--card);padding:12px 14px;display:flex;flex-direction:column;gap:9px}
+.edit-hd{font-size:12px;font-weight:700;color:var(--accent);letter-spacing:.06em}
+.edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.edit-card label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--muted);min-width:0}
+.edit-card .full{grid-column:1/-1}
+.edit-card input,.edit-card select{height:34px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--card-2);font-size:13px;min-width:0}
+.edit-foot{display:flex;gap:8px;justify-content:flex-end}
+.edit-btn{height:32px;padding:0 16px;border-radius:999px;border:1px solid var(--line);font-size:12.5px}
+.edit-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.adminbar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;border-radius:999px;background:rgba(28,18,10,.94);color:#fff4e6;font-size:12px;box-shadow:0 16px 34px -18px rgba(0,0,0,.85);max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center}
+.adminbar .adot{width:7px;height:7px;border-radius:50%;background:#5fd08a;box-shadow:0 0 8px #5fd08a;flex:none}
+.adminbar .atxt{font-weight:700;letter-spacing:.06em}
+.adminbar .arepo{opacity:.55}
+.adminbar .astate{opacity:.75}
+.adminbar .astate.warn{color:#ffc46b;opacity:1}
+.abtn{height:28px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.24);color:#fff4e6;font-size:12px;white-space:nowrap}
+.abtn.primary{background:linear-gradient(180deg,#ffd8a4,#d99a45);color:#2b1c11;border-color:transparent;font-weight:700}
+.abtn[disabled]{opacity:.4;cursor:default}
+.adlg{position:fixed;inset:0;z-index:95;display:none;place-items:center;background:rgba(20,12,6,.62);padding:20px}
+.adlg.on{display:grid}
+.adlg-card{width:min(430px,100%);background:var(--card);border-radius:16px;padding:18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px}
+.adlg-title{font-weight:700;font-size:15px}
+.adlg-tip{font-size:12px;color:var(--muted);line-height:1.7;margin:0}
+.adlg-card code{font-size:11.5px;background:var(--card-2);padding:1px 5px;border-radius:5px}
+#adminToken{height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card-2);font-size:13px;min-width:0}
+.adlg-foot{display:flex;gap:8px;justify-content:flex-end}
+.adlg-btn{height:34px;padding:0 16px;border-radius:999px;border:1px solid var(--line);font-size:13px}
+.adlg-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.foot-admin{border:0;background:none;color:var(--muted);font-size:12px;padding:0;font:inherit;font-size:12px}
+.foot-admin:hover{color:var(--accent)}
+@media (max-width:1180px) and (min-width:981px){
+  .panel .filters{gap:6px}
+  .panel .chip{height:32px;padding:0 10px;font-size:12px;gap:5px}
+  .panel .chip b{font-size:10px}
+}
+@media (max-width:680px){
+  .edit-grid{grid-template-columns:1fr}
+  .ver-link{padding:0 8px;font-size:11px}
+}
+
+/* ============ 竖屏/窄屏：一屏放下，列表内部滚动 ============ */
+@media (max-width:980px){
+  html,body{height:100%}
+  body{overflow:hidden;display:flex;flex-direction:column;padding:0}
+  body>main{flex:1;min-height:0;height:100%;display:flex;flex-direction:column;padding:10px 0 8px;margin:0 auto}
+  .wrap{width:calc(100% - 24px)}
+  .app{flex:1;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:10px;align-items:stretch}
+  .left{min-height:0;gap:0}
+  .left .radio{flex:none;padding:14px;border-radius:22px}
+  .radio-top{min-height:28px;margin:0 0 9px 4px}
+  .brand-radio .brand-mark{width:28px;height:28px;border-radius:9px}
+  .brand-radio .brand-mark svg{width:16px;height:16px}
+  .brand-radio .brand-name{font-size:15.5px}
+  .brand-radio .brand-sub{font-size:9.5px}
+  .left .rp-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto;gap:9px;flex:none}
+  .left .stage{gap:8px;flex:none}
+  .left .speaker{flex:0 0 auto;height:clamp(46px,8vh,88px);min-height:0}
+  .left .spk-ring{width:94%;height:82%;aspect-ratio:auto}
+  .radio.live .left .spk-ring{animation-name:spreadFlat;animation-duration:2.2s}
+  .left .speaker::after{background:none}
+  .left .dial-col{min-height:0}
+  .left .lcd{min-height:0;padding:8px 12px 10px}
+  .left .lcd-bars{width:58px;height:18px}
+  .left #lcdName{font-size:19px}
+  .panel{min-height:0}
+  .panel .filters{padding:9px 10px 8px}
+  .panel-list{max-height:none;overflow-y:auto}
+  .panel-foot{padding:7px 12px;font-size:11px}
+  .panel-foot{flex:none}
+  body.admin>main{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+}
+@media (max-width:560px){
+  .panel .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:8px 10px 7px}
+  .panel .filters::-webkit-scrollbar{display:none}
+  .panel .chip{flex:none}
+}
+/* 手机横屏 / 极矮窗口：改回自然流式，允许整页滚动，避免内容被切 */
+@media (max-width:980px) and (max-height:520px){
+  html,body{height:auto}
+  body{overflow:auto;display:block;padding-bottom:10px}
+  body>main{height:auto;display:block;padding:10px 0 6px}
+  .app{display:block}
+  .left{margin-bottom:10px}
+  .left .rp-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto;gap:10px}
+  .left .speaker{flex:0 0 auto;height:64px}
+  .left .lcd{min-height:88px}
+  .panel{max-height:none;min-height:0}
+  .panel-list{overflow-y:auto;max-height:62vh}
+}
+@media (max-width:980px) and (max-height:700px){
+  .left .rp-grid{gap:7px}
+  .left .lcd{padding:6px 10px 8px}
+  .left #lcdName{font-size:17px}
+  .left .lcd-bars{display:none}
+  .left .radio{padding:12px}
+  .radio-top{margin:0 0 7px 4px;min-height:24px}
+  .brand-radio .brand-mark{width:24px;height:24px}
+  .brand-radio .brand-name{font-size:14.5px}
+  .panel .filters{padding:7px 8px 6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .panel .filters::-webkit-scrollbar{display:none}
+  .panel .chip{flex:none}
+  .panel-foot{padding:5px 10px;font-size:10.5px}
+}
+</style>
+</head>
+<body>
+<main class="wrap app">
+
+  <!-- ================= 左：收音机面板 ================= -->
+  <section class="left">
+    <div class="radio" id="radioPanel">
+      <i class="screw s1"></i><i class="screw s2"></i><i class="screw s3"></i><i class="screw s4"></i>
+      <div class="radio-top">
+        <a class="brand brand-radio" href="./" aria-label="HellYell 电台首页">
+          <span class="brand-mark" data-icon="radio"></span>
+          <span class="brand-txt">
+            <span class="brand-name">HellYell 电台</span>
+            <span class="brand-sub">让美好发声</span>
+          </span>
+        </a>
+        <div class="ver-links" id="verLinks"></div>
+      </div>
+      <div class="rp-grid">
+
+        <!-- 喇叭 → 刻度盘 → 显示屏（自上而下） -->
+        <div class="stage">
+          <div class="speaker" id="speaker" aria-hidden="true">
+            <span class="spk-ring"></span><span class="spk-ring"></span><span class="spk-ring"></span>
+          </div>
+
+          <div class="dial-col">
+            <div class="dial" id="dial" role="slider" tabindex="0" title="拖动指针选台" aria-label="调谐选台，左右方向键可切台" aria-valuemin="0" aria-valuemax="100" aria-valuenow="18">
+              <div class="dial-in">
+                <div class="dial-mark"><em><i></i>FM</em><em>STEREO</em></div>
+                <div class="ticks" id="ticks"></div>
+                <div class="needle" id="needle"></div>
+                <div class="freq"><span>88</span><span>92</span><span>96</span><span>100</span><span>104</span><span>108</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 显示屏 -->
+          <div class="lcd" id="lcd" role="button" tabindex="0" title="点击暂停 / 继续">
+            <div class="lcd-top">
+              <span class="lcd-led" id="lcdLed"><i></i>ON AIR</span>
+            </div>
+            <div class="lcd-main">
+              <div class="lcd-mid">
+                <div class="lcd-line">
+                  <span class="lcd-no"><b>CH</b><em id="lcdNum">000</em></span>
+                  <span class="lcd-name" id="lcdName">选个电台开始听</span>
+                </div>
+                <div class="lcd-meta" id="lcdMeta">共 0 个台</div>
+              </div>
+              <div class="lcd-bars" id="lcdBars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 搜索 + 随便听听 -->
+        <div class="rp-search">
+          <div class="search radio-search">
+            <span data-icon="search"></span>
+            <input id="q" type="search" placeholder="搜电台名、分类或标签" autocomplete="off" aria-label="搜索电台">
+            <kbd>/</kbd>
+          </div>
+          <button class="lucky-btn" id="luckyBtn"><span data-icon="shuffle"></span><span class="lucky-lbl">随便听听</span></button>
+        </div>
+
+        <!-- 主题 / 定时 / 收藏 / 播放暂停 -->
+        <div class="rp-ctrl">
+          <button class="ctl-btn" id="themeBtn" type="button" data-tip="主题" aria-label="切换配色"><span data-icon="theme"></span></button>
+          <button class="ctl-btn" id="sleepBtn" type="button" data-tip="定时" aria-label="睡眠定时"><span data-icon="clock"></span></button>
+          <button class="ctl-btn" id="favBtn" type="button" data-tip="收藏" aria-label="收藏当前电台"><span class="sb-ico" id="favIco"></span></button>
+          <button class="ctl-btn play" id="deckPlay" type="button" data-tip="播放" aria-label="播放 / 暂停"><span id="deckPlayIco"></span></button>
+        </div>
+
+        <!-- 音量 -->
+        <div class="rp-vol">
+          <div class="vol-hd"><span class="vol-ico" data-icon="volume" aria-hidden="true"></span><b id="volVal">80%</b></div>
+          <input class="vol-range" id="volRange" type="range" min="0" max="100" step="1" value="80" aria-label="音量">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 右：电台播放列表 ================= -->
+  <aside class="panel" aria-label="电台列表">
+    <div class="chips-wrap" id="chipsWrap">
+      <div class="filters" id="chips"></div>
+      <button class="chips-nav" id="chipsNav" type="button" aria-label="看更多分类">›</button>
+    </div>
+    <div class="panel-list" id="stations"></div>
+    <div class="sb-rail" id="sbRail" aria-hidden="true"><i class="sb-thumb" id="sbThumb"></i></div>
+    <div class="panel-foot">
+      <a href="https://t.me/tansuo" target="_blank" rel="noopener">联系站长</a>
+      <button class="foot-admin" id="adminEntry" type="button">站点管理</button>
+      <span class="panel-note">仅供学习研究与个人收听</span>
+    </div>
+  </aside>
+</main>
+
+<!-- 管理员登录 -->
+<div class="adlg" id="adminDlg" aria-hidden="true">
+  <div class="adlg-card">
+    <div class="adlg-title">站点管理登录</div>
+    <p class="adlg-tip">
+      填入 GitHub Personal Access Token（Fine-grained，只授权 <code>chenmo77/radio</code> 一个仓库，权限勾选 <b>Contents: Read and write</b>）。
+      Token 只保存在本机浏览器，不会上传到任何第三方。
+    </p>
+    <input id="adminToken" type="password" placeholder="github_pat_..." autocomplete="off" spellcheck="false">
+    <div class="adlg-foot">
+      <button class="adlg-btn ghost" id="adminCancel" type="button">取消</button>
+      <button class="adlg-btn primary" id="adminLogin" type="button">登录</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<audio id="audio" preload="none"></audio>
+
+<script>
+const SNAPSHOT=[{"name":"中广流行网","url":"https://n03.rcs.revma.com/aw9uqyxy2tzuv","cat":"chinese","hls":false,"tag":"推荐"},{"name":"中广音乐网","url":"https://n03.rcs.revma.com/ndk05tyy2tzuv","cat":"chinese","hls":false,"tag":"新增"},{"name":"飞扬调频 FM89.5","url":"https://n13.rcs.revma.com/e0tdah74hv8uv","cat":"chinese","hls":false,"tag":"新增"},{"name":"佳音古典音乐网","url":"https://stream.ginnet.cloud/live0119lo-p4rb/_definst_/classic/playlist.m3u8","cat":"chinese","hls":true,"tag":"新增"},{"name":"栗子的轻音乐","url":"https://lizeradio.com/radio/stream","cat":"chinese","hls":false,"tag":"新增"},{"name":"891 线上音乐台","url":"https://live.fm891.net/192k.aac","cat":"chinese","hls":false,"tag":"新增"},{"name":"上海麗都广播 1940年代","url":"https://radio.nitro-server.uk/listen/1940sshanghaioldtimesmusicradio/radio.mp3","cat":"chinese","hls":false,"tag":"新增"},{"name":"新加坡 YES 933","url":"https://playerservices.streamtheworld.com/api/livestream-redirect/YES933_PREM.aac","cat":"chinese","hls":false,"tag":"新增"},{"name":"新加坡 UFM 100.3","url":"https://playerservices.streamtheworld.com/api/livestream-redirect/UFM_1003AAC.aac","cat":"chinese","hls":false,"tag":"新增"},{"name":"马来西亚 988 FM","url":"https://28103.live.streamtheworld.com/988_FMAAC.aac","cat":"chinese","hls":false,"tag":"新增"},{"name":"马来西亚 Melody FM","url":"https://stream.rcs.revma.com/2u1n6dtbv4uvv/hls.m3u8","cat":"chinese","hls":true,"tag":"新增"},{"name":"马来西亚 MY FM","url":"https://stream.rcs.revma.com/hc3unrtbv4uvv/hls.m3u8","cat":"chinese","hls":true,"tag":"新增"},{"name":"SBS PopAsia 华语流行","url":"https://sbs-ice.streamguys1.com/sbs-popasia-sbs-web","cat":"chinese","hls":false,"tag":"新增"},{"name":"Jujube 华语经典","url":"https://jujuberadio.com/chinese","cat":"chinese","hls":false,"tag":"新增"},{"name":"CRI HitFM88.7劲曲调频","url":"https://lhttp-hw.qtfm.cn/live/15318703/64k.mp3","cat":"chinese","hls":false},{"name":"959年代音乐怀旧好声音","url":"https://lhttp-hw.qtfm.cn/live/5021381/64k.mp3","cat":"chinese","hls":false},{"name":"北京音乐广播","url":"https://lhttp-hw.qtfm.cn/live/332/64k.mp3","cat":"chinese","hls":false},{"name":"1079音乐有话说","url":"https://lhttp-hw.qtfm.cn/live/20211619/64k.mp3","cat":"chinese","hls":false},{"name":"流行音乐广播999正青春","url":"https://lhttp-hw.qtfm.cn/live/20211620/64k.mp3","cat":"chinese","hls":false},{"name":"上海流行音乐LoveRadio","url":"https://lhttp-hw.qtfm.cn/live/273/64k.mp3","cat":"chinese","hls":false},{"name":"上海动感101","url":"https://lhttp-hw.qtfm.cn/live/274/64k.mp3","cat":"chinese","hls":false},{"name":"上海沸点100音乐广播","url":"https://lhttp-hw.qtfm.cn/live/5022341/64k.mp3","cat":"chinese","hls":false},{"name":"浙江音乐调频","url":"https://lhttp-hw.qtfm.cn/live/4866/64k.mp3","cat":"chinese","hls":false},{"name":"杭州FM90.7","url":"https://lhttp-hw.qtfm.cn/live/15318146/64k.mp3","cat":"chinese","hls":false},{"name":"年代965","url":"https://lhttp.qtfm.cn/live/5022038/64k.mp3","cat":"chinese","hls":false},{"name":"两广之声音乐台","url":"https://lhttp-hw.qtfm.cn/live/20500149/64k.mp3","cat":"chinese","hls":false},{"name":"怀集音乐之声","url":"https://lhttp-hw.qtfm.cn/live/4804/64k.mp3","cat":"chinese","hls":false},{"name":"清晨音乐台","url":"https://lhttp-hw.qtfm.cn/live/4915/64k.mp3","cat":"chinese","hls":false},{"name":"顺德音乐之声","url":"https://lhttp-hw.qtfm.cn/live/20500150/64k.mp3","cat":"chinese","hls":false},{"name":"动听音乐台","url":"https://lhttp-hw.qtfm.cn/live/5022107/64k.mp3","cat":"chinese","hls":false},{"name":"星河音乐","url":"https://lhttp-hw.qtfm.cn/live/20210755/64k.mp3","cat":"chinese","hls":false},{"name":"AsiaFM HD音乐台","url":"https://lhttp-hw.qtfm.cn/live/15318341/64k.mp3","cat":"chinese","hls":false},{"name":"AsiaFM 亚洲音乐台","url":"https://lhttp-hw.qtfm.cn/live/5022405/64k.mp3","cat":"chinese","hls":false},{"name":"AsiaFM 亚洲经典台","url":"https://lhttp-hw.qtfm.cn/live/5021912/64k.mp3","cat":"chinese","hls":false},{"name":"AsiaFM 亚洲热歌台","url":"https://lhttp-hw.qtfm.cn/live/20500208/64k.mp3","cat":"chinese","hls":false},{"name":"Mradio 全国广播","url":"https://n14.rcs.revma.com/044q61ha7a0uv?rj-ttl=5&rj-tok=AAABlWH5pyMAzOwdxjZ9106IxA","cat":"chinese","hls":false},{"name":"飞特电台","url":"https://phate.io/listen.ogg","cat":"chinese","hls":false},{"name":"云梦音乐台","url":"https://lhttp-hw.qtfm.cn/live/20500187/64k.mp3","cat":"chinese","hls":false},{"name":"湾区音乐台","url":"https://lhttp-hw.qtfm.cn/live/20500163/64k.mp3","cat":"chinese","hls":false},{"name":"蜻蜓FM每日歌曲","url":"https://lhttp.qingting.fm/live/5021381/64k.mp3","cat":"chinese","hls":false},{"name":"CNR-3 音乐之声","url":"https://satellitepull.cnr.cn/live/wxyyzs/playlist.m3u8","cat":"chinese","hls":true,"p":"全国"},{"name":"上海流行音乐广播 动感101 FM101.7","url":"https://rscdn.ajmide.com/r_11/nglive_11.m3u8","cat":"chinese","hls":true,"p":"上海","f":"FM 101.7"},{"name":"江苏经典流行音乐广播","url":"https://lzlive.vojs.cn/2wtSfrS/92/live.m3u8","cat":"chinese","hls":true,"p":"江苏"},{"name":"广东音乐之声","url":"https://satellitepull.cnr.cn/live/wxgdyyzs/playlist.m3u8","cat":"chinese","hls":true,"p":"广东"},{"name":"上海经典音乐广播 FM94.7","url":"https://rscdn.ajmide.com/r_10/nglive_10.m3u8","cat":"chinese","hls":true,"p":"上海","f":"FM 94.7"},{"name":"BRTV北京音乐广播","url":"https://brtv-radiolive.rbc.cn/alive/fm974.m3u8","cat":"chinese","hls":true,"p":"北京"},{"name":"上海经典金曲广播 FM103.7","url":"https://rscdn.ajmide.com/r_2/nglive_2.m3u8","cat":"chinese","hls":true,"p":"上海","f":"FM 103.7"},{"name":"Shenzhen Music Radio 深圳飞扬971","url":"https://satellitepull.cnr.cn/live/wxszfy971/playlist.m3u8","cat":"chinese","hls":true,"p":"广东","f":"FM 97.1"},{"name":"巴赫电台","url":"https://rscdn.ajmide.com/r_3146/nglive_3146.m3u8","cat":"chinese","hls":true,"p":"其他"},{"name":"947爱乐厅·欧洲现场","url":"https://rscdn.ajmide.com/r_3830/nglive_3830.m3u8","cat":"chinese","hls":true,"p":"其他","f":"FM 94.7"},{"name":"越夜越动听","url":"https://rscdn.ajmide.com/r_3184/nglive_3184.m3u8","cat":"chinese","hls":true,"p":"其他"},{"name":"湖北经典音乐广播","url":"https://satellitepull.cnr.cn/live/wx32hubyygb/playlist.m3u8","cat":"chinese","hls":true,"p":"湖北"},{"name":"80后音悦台·河南网络电台","url":"https://play-radio-stream3.hndt.com/now/SFZeH2cb/chunklist.m3u8","cat":"chinese","hls":true,"p":"河南"},{"name":"947爱乐厅·中国现场","url":"https://rscdn.ajmide.com/r_3829/nglive_3829.m3u8","cat":"chinese","hls":true,"p":"其他","f":"FM 94.7"},{"name":"辽宁经典音乐广播","url":"https://rscdn.ajmide.com/r_1115/nglive_1115.m3u8","cat":"chinese","hls":true,"p":"辽宁"},{"name":"河南音乐广播","url":"https://stream.hndt.com/live/yinyue/playlist.m3u8","cat":"chinese","hls":true,"p":"河南"},{"name":"贝多芬电台","url":"https://rscdn.ajmide.com/r_3145/nglive_3145.m3u8","cat":"chinese","hls":true,"p":"其他"},{"name":"海口音乐广播 WHIZRADIO","url":"https://live2.hkbtv.cn/live/fm916.m3u8","cat":"chinese","hls":true,"p":"海南"},{"name":"莫扎特电台","url":"https://rscdn.ajmide.com/r_3147/nglive_3147.m3u8","cat":"chinese","hls":true,"p":"其他"},{"name":"吉林健康娱乐广播 老歌听不够，经典永流传","url":"https://live-jlr.jlntv.cn/live/fm1019.m3u8","cat":"chinese","hls":true,"p":"吉林"},{"name":"河北音乐广播","url":"https://radio.pull.hebtv.com/live/hebyy.m3u8","cat":"chinese","hls":true,"p":"河北"},{"name":"吉林音乐广播 东北亚音乐台","url":"https://live-jlr.jlntv.cn/live/fm927.m3u8","cat":"chinese","hls":true,"p":"吉林"},{"name":"音乐家推荐","url":"https://rscdn.ajmide.com/r_3832/nglive_3832.m3u8","cat":"chinese","hls":true,"p":"其他"},{"name":"河北汽车音乐台","url":"https://radio.pull.hebtv.com/live/hebqcyy.m3u8","cat":"chinese","hls":true,"p":"河北"},{"name":"音乐剧剧场","url":"https://rscdn.ajmide.com/r_3148/nglive_3148.m3u8","cat":"chinese","hls":true,"p":"其他"},{"name":"辽宁音乐广播","url":"https://rscdn.ajmide.com/r_1637/nglive_1637.m3u8","cat":"chinese","hls":true,"p":"辽宁"},{"name":"键盘之舞","url":"https://rscdn.ajmide.com/r_3149/nglive_3149.m3u8","cat":"chinese","hls":true,"p":"其他"},{"name":"南京音乐广播","url":"https://hls.njgb.com/live_hls/4/playlist.m3u8","cat":"chinese","hls":true,"p":"江苏"},{"name":"陕西青少广播好听1055（经典流行金曲）","url":"https://satellitepull.cnr.cn/live/wxsxxqcgb/playlist.m3u8","cat":"chinese","hls":true,"p":"陕西","f":"FM 105.5"},{"name":"河南教育广播","url":"https://stream.hndt.com/live/jiaoyu/playlist.m3u8","cat":"chinese","hls":true,"p":"河南"},{"name":"安徽音乐广播","url":"https://satellitepull.cnr.cn/live/wxahyygb/playlist.m3u8","cat":"chinese","hls":true,"p":"安徽"},{"name":"江西文艺音乐广播","url":"https://fm-live-pull.jxtvcn.com.cn/live-jxrtv/fm1034.m3u8","cat":"chinese","hls":true,"p":"江西"},{"name":"兰州交通音乐广播","url":"https://liveplus.lzr.com.cn/aac_jtyy/HD/live.m3u8","cat":"chinese","hls":true,"p":"甘肃"},{"name":"贵州音乐广播","url":"https://satellitepull.cnr.cn/live/wx32gzyygb/playlist.m3u8","cat":"chinese","hls":true,"p":"贵州"},{"name":"延安交通音乐广播","url":"https://srs.yanews.cn/audio/FM98-7/index.m3u8","cat":"chinese","hls":true,"p":"陕西"},{"name":"徐州音乐广播","url":"https://stream3.huaihai.tv/aac_gbFM916/playlist.m3u8","cat":"chinese","hls":true,"p":"江苏"},{"name":"广州青少年广播","url":"https://rscdn.ajmide.com/r_1090/nglive_1090.m3u8","cat":"chinese","hls":true,"p":"广东"},{"name":"云南音乐广播","url":"https://satellitepull.cnr.cn/live/wxynyygb/playlist.m3u8","cat":"chinese","hls":true,"p":"云南"},{"name":"河南影视广播","url":"https://stream.hndt.com/live/yingshi/playlist.m3u8","cat":"chinese","hls":true,"p":"河南"},{"name":"广西文艺广播 FM950广西音乐台","url":"https://satellitepull.cnr.cn/live/wx32gxwygb/playlist.m3u8","cat":"chinese","hls":true,"p":"广西","f":"FM 95.0"},{"name":"内蒙古音乐之声","url":"https://satellitepull.cnr.cn/live/wx32nmgyygb/playlist.m3u8","cat":"chinese","hls":true,"p":"内蒙古"},{"name":"广西教育广播","url":"https://stream.bbrtv.com:10443/hls/I7LJVL1Gg/I7LJVL1Gg_live.m3u8","cat":"chinese","hls":true,"p":"广西"},{"name":"百色音乐广播 FM87.6","url":"https://vod.bsyjrb.cn/live/82c95bdd98f2.m3u8","cat":"chinese","hls":true,"p":"广西","f":"FM 87.6"},{"name":"西安音乐广播","url":"https://stream3.xiancity.cn/4/sd/live.m3u8","cat":"chinese","hls":true,"p":"陕西"},{"name":"陕西音乐广播","url":"https://satellitepull.cnr.cn/live/wxsxxyygb/playlist.m3u8","cat":"chinese","hls":true,"p":"陕西"},{"name":"咸阳音乐广播","url":"https://hplayer1.juyun.tv/camera/63973146.m3u8","cat":"chinese","hls":true,"p":"陕西"},{"name":"银川交通音乐广播","url":"https://rscdn.ajmide.com/r_1199/nglive_1199.m3u8","cat":"chinese","hls":true,"p":"宁夏"},{"name":"永宁电台 银川经典音乐广播","url":"https://rscdn.ajmide.com/r_2023/nglive_2023.m3u8","cat":"chinese","hls":true,"p":"宁夏"},{"name":"金华交通音乐广播","url":"https://rscdn.ajmide.com/r_1345/nglive_1345.m3u8","cat":"chinese","hls":true,"p":"浙江"},{"name":"丽水交通音乐广播","url":"https://rscdn.ajmide.com/r_2869/nglive_2869.m3u8","cat":"chinese","hls":true,"p":"浙江"},{"name":"克拉玛依音乐广播 FM97.1","url":"https://live-news.kelamayi.com.cn/hls/k971/index.m3u8","cat":"chinese","hls":true,"p":"新疆","f":"FM 97.1"},{"name":"东方音乐电台 THMR","url":"https://radio.yunmoan.cn/radio/touhou/320k","cat":"chinese","hls":false,"p":"其他"},{"name":"青海交通音乐卫星广播","url":"https://satellitepull.cnr.cn/live/wx32qhjtyygb/playlist.m3u8","cat":"chinese","hls":true,"p":"青海"},{"name":"RTHK Radio 4","url":"https://rthkradio4-live.akamaized.net/hls/live/2040080/radio4/master.m3u8","cat":"chinese","hls":true,"p":"香港"},{"name":"香港電台第四台","url":"https://rthkradio4-live.akamaized.net/hls/live/2040080/radio4/index_64_a.m3u8","cat":"chinese","hls":true,"p":"香港"},{"name":"重庆音乐广播","url":"https://satellitepull.cnr.cn/live/wxcqyygb/playlist.m3u8","cat":"chinese","hls":true,"p":"重庆"},{"name":"绍兴私家车音乐广播","url":"https://live.shaoxing.com.cn/audio/s10001-xq3/index.m3u8","cat":"chinese","hls":true,"p":"浙江"},{"name":"江西音乐广播","url":"https://satellitepull.cnr.cn/live/wx32jiangxyygb/playlist.m3u8","cat":"chinese","hls":true,"p":"江西"},{"name":"山东经典音乐广播","url":"https://satellitepull.cnr.cn/live/wxsdshxxgb/playlist.m3u8","cat":"chinese","hls":true,"p":"山东"},{"name":"山东音乐广播","url":"https://satellitepull.cnr.cn/live/wxsdyygb/playlist.m3u8","cat":"chinese","hls":true,"p":"山东"},{"name":"河南古典音乐天籁广播","url":"https://stream.hndt.com/live/gudian/playlist.m3u8","cat":"chinese","hls":true,"p":"河南"},{"name":"海南音乐广播","url":"https://satellitepull.cnr.cn/live/wxhainyygb/playlist.m3u8","cat":"chinese","hls":true,"p":"海南"},{"name":"成都经典946 FM94.6","url":"https://livecdn.pull.cdbs.com.cn/live/fm946/playlist.m3u8","cat":"chinese","hls":true,"p":"四川","f":"FM 94.6"},{"name":"广州金曲音乐广播 FM102.7","url":"https://rscdn.ajmide.com/r_1088/nglive_1088.m3u8","cat":"chinese","hls":true,"p":"广东","f":"FM 102.7"},{"name":"厦门音乐广播","url":"https://rscdn.ajmide.com/r_1275/nglive_1275.m3u8","cat":"chinese","hls":true,"p":"福建"},{"name":"BBC Radio 6 Music","url":"https://as-hls-ww-live.akamaized.net/pool_81827798/live/ww/bbc_6music/bbc_6music.isml/bbc_6music-audio%3d96000.norewind.m3u8","cat":"foreign","hls":true,"tag":"推荐"},{"name":"ABC Jazz","url":"https://mediaserviceslive.akamaized.net/hls/live/2038319/abcjazz/masterhq.m3u8","cat":"foreign","hls":true,"tag":"新增"},{"name":"SomaFM Groove Salad","url":"https://hls.somafm.com/hls/groovesalad/FLAC/program.m3u8","cat":"foreign","hls":true,"tag":"新增"},{"name":"80s80s Radio","url":"https://regiocast.streamabc.net/regc-80s80smweb2517500-mp3-192-1672667","cat":"foreign","hls":false,"tag":"新增"},{"name":"RADIO BOB! Classic Rock","url":"https://streams.radiobob.de/bob-classicrock/mp3-192/streams.radiobob.de/","cat":"foreign","hls":false,"tag":"新增"},{"name":"1LIVE","url":"https://wdr-1live-live.icecastssl.wdr.de/wdr/1live/live/mp3/128/stream.mp3","cat":"foreign","hls":false,"tag":"新增"},{"name":"LOS40 Classic","url":"https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40_CLASSIC.mp3","cat":"foreign","hls":false,"tag":"新增"},{"name":"101 SMOOTH JAZZ","url":"https://jking.cdnstream1.com/b22139_128mp3","cat":"foreign","hls":false,"tag":"新增"},{"name":"Jazz London Radio","url":"https://radio.canstream.co.uk:8075/live.mp3","cat":"foreign","hls":false,"tag":"新增"},{"name":"Radio Swiss Jazz","url":"https://stream.srg-ssr.ch/m/rsj/aacp_32","cat":"foreign","hls":false,"tag":"新增"},{"name":"WBGO Jazz 88.3","url":"https://ais-sa8.cdnstream1.com/3629_128.mp3","cat":"foreign","hls":false,"tag":"新增"},{"name":"The Jazz Groove 东岸","url":"https://east-mp3-128.streamthejazzgroove.com/stream","cat":"foreign","hls":false,"tag":"新增"},{"name":"Classic FM","url":"https://media-ice.musicradio.com/ClassicFMMP3","cat":"foreign","hls":false,"tag":"新增"},{"name":"YourClassical 轻古典","url":"https://relax.stream.publicradio.org/relax.mp3","cat":"foreign","hls":false,"tag":"新增"},{"name":"Radio Swiss Classic","url":"https://stream.srg-ssr.ch/srgssr/rsc_de/aac/192","cat":"foreign","hls":false,"tag":"新增"},{"name":"BR-Klassik","url":"https://dispatcher.rndfnk.com/br/brklassik/live/mp3/high","cat":"foreign","hls":false,"tag":"新增"},{"name":"NPO Klassiek","url":"https://icecast.omroep.nl/radio4-bb-mp3","cat":"foreign","hls":false,"tag":"新增"},{"name":"KEXP Seattle","url":"https://kexp.streamguys1.com/kexp160.aac","cat":"foreign","hls":false,"tag":"新增"},{"name":"Frisky Chill","url":"https://chill.friskyradio.com/friskychill_mp3_high","cat":"foreign","hls":false,"tag":"新增"},{"name":"Chillhouse Live","url":"https://stream.chillhouse-live.com/live","cat":"foreign","hls":false,"tag":"新增"},{"name":"Antenne Bayern Chillout","url":"https://mp3channels.webradio.antenne.de/chillout","cat":"foreign","hls":false,"tag":"新增"},{"name":"181.FM True Blues","url":"https://listen.181fm.com/181-blues_128k.mp3","cat":"foreign","hls":false,"tag":"新增"},{"name":"Cafe Roma Lounge","url":"https://cafe-roma-lounge.stream.laut.fm/cafe-roma-lounge","cat":"foreign","hls":false,"tag":"新增"},{"name":"FUNKY RADIO","url":"https://funkyradio.streamingmedia.it/play.mp3","cat":"foreign","hls":false,"rec":true},{"name":"DISCO FUNK","url":"https://my.streamingmedia.it/listen/discofunk/play","cat":"foreign","hls":false},{"name":"BBC RADIO 2","url":"https://as-hls-ww-live.akamaized.net/pool_74208725/live/ww/bbc_radio_two/bbc_radio_two.isml/bbc_radio_two-audio%3d96000.norewind.m3u8","cat":"foreign","hls":true},{"name":"BBC RADIO 3 🚀","url":"https://as-hls-ww-live.akamaized.net/pool_23461179/live/ww/bbc_radio_three/bbc_radio_three.isml/bbc_radio_three-audio%3d96000.norewind.m3u8","cat":"foreign","hls":true},{"name":"BBC RADIO 5 🚀","url":"https://as-hls-ww-live.akamaized.net/pool_89021708/live/ww/bbc_radio_five_live/bbc_radio_five_live.isml/bbc_radio_five_live-audio%3d96000.norewind.m3u8","cat":"foreign","hls":true},{"name":"Mountain Chill® KRKQ - 95.5 FM","url":"https://mountain-chill.radiocult.fm/stream","cat":"foreign","hls":false,"rec":true},{"name":"KISS FM","url":"https://topradio.stream41.radiohost.de/kissfm_mp3-192","cat":"foreign","hls":false},{"name":"Rinse FM","url":"https://admin.stream.rinse.fm/proxy/rinse_uk/stream","cat":"foreign","hls":false},{"name":"100% ACID JAZZ","url":"https://mpc1.mediacp.eu:8356/stream/1/","cat":"foreign","hls":false},{"name":"NATURE RADIO SLEEP","url":"https://az1.mediacp.eu/listen/natureradiosleep/stream/1/","cat":"foreign","hls":false,"rec":true},{"name":"NonStopOldies","url":"https://ais-sa2.cdnstream1.com/2383_128.mp3","cat":"foreign","hls":false},{"name":"A MISSISSIPPI BLUES","url":"https://cast1.torontocast.com:4450/stream/1/","cat":"foreign","hls":false},{"name":"TOP 100 CLUB CHARTS","url":"https://rautemusik.stream37.radiohost.de/breakz?ref=radiobrowser-top100-clubcharts&_art=dD0xNzQxMDk5MzEwJmQ9OGNkMjIxNGVjNzFiZTFhZDhjMDk","cat":"foreign","hls":false},{"name":"TOP 100 DJ CHARTS","url":"https://rautemusik.stream25.radiohost.de/breakz?ref=radiobrowser-top100-djcharts&_art=dD0xNzQxNDgxNzY0JmQ9ZTFkMjUxNDIwNWVhYmYzMDUzNzM","cat":"foreign","hls":false},{"name":"Ibiza Live Radio","url":"https://uksoutha.streaming.broadcast.radio/ibiza-live-radio","cat":"foreign","hls":false},{"name":"CBC Music","url":"https://cbcradiolive.akamaized.net/hls/live/2041055/ES_R2AHF/master.m3u8","cat":"foreign","hls":true,"rec":true},{"name":"NTS Radio 1","url":"https://stream-relay-geo.ntslive.net/stream","cat":"foreign","hls":false},{"name":"NTS Radio 2","url":"https://stream-relay-geo.ntslive.net/stream2","cat":"foreign","hls":false},{"name":"Slow Focus | NTS","url":"https://stream-mixtape-geo.ntslive.net/mixtape","cat":"foreign","hls":false},{"name":"100% Hip Hop | NTS","url":"https://stream-mixtape-geo.ntslive.net/mixtape2","cat":"foreign","hls":false},{"name":"MANGORADIO","url":"https://mangoradio.stream.laut.fm/mangoradio","cat":"foreign","hls":false},{"name":"1.FM SmoothJazz","url":"https://strm112.1.fm/smoothjazz_mobile_mp3?aw_0_req.gdpr=true","cat":"foreign","hls":false,"rec":true},{"name":"1.FM热门乡村音乐","url":"https://strm112.1.fm/acountry_mobile_mp3?aw_0_req.gdpr=true","cat":"foreign","hls":false},{"name":"1.FM经典乡村音乐","url":"https://strm112.1.fm/ccountry_mobile_mp3?aw_0_req.gdpr=true","cat":"foreign","hls":false},{"name":"1.FM激情热门音乐","url":"https://strm112.1.fm/atr_mobile_mp3?aw_0_req.gdpr=true","cat":"foreign","hls":false},{"name":"1.FM咖啡轻摇音乐","url":"https://strm112.1.fm/caferadio_mobile_mp3?aw_0_req.gdpr=true","cat":"foreign","hls":false},{"name":"1.FM柔和电子音乐","url":"https://strm112.1.fm/chilloutlounge_mobile_mp3?aw_0_req.gdpr=true","cat":"foreign","hls":false},{"name":"1.FM布鲁斯蓝调","url":"https://strm112.1.fm/blues_mobile_mp3?aw_0_req.gdpr=true","cat":"foreign","hls":false},{"name":"1.FM爵士音乐","url":"https://strm112.1.fm/ajazz_mobile_mp3?aw_0_req.gdpr=true","cat":"foreign","hls":false},{"name":"1.FM现场DJ音乐","url":"https://strm112.1.fm/circuitpride_mobile_mp3?aw_0_req.gdpr=true","cat":"foreign","hls":false},{"name":"1.FM前40热门音乐","url":"https://strm112.1.fm/top40_mobile_mp3?aw_0_req.gdpr=true","cat":"foreign","hls":false,"rec":true},{"name":"1.FM流行音乐TOP40","url":"https://strm112.1.fm/top40ballads_mobile_mp3?aw_0_req.gdpr=true","cat":"foreign","hls":false},{"name":"1.FM低保真音乐","url":"https://strm112.1.fm/kidsfm_mobile_mp3?aw_0_req.gdpr=true","cat":"foreign","hls":false},{"name":"1.FM我们的RNB","url":"https://strm112.1.fm/oldschool_mobile_mp3?aw_0_req.gdpr=true","cat":"foreign","hls":false},{"name":"1.FM快节奏音乐舞曲","url":"https://strm112.1.fm/dubstep_mobile_mp3?aw_0_req.gdpr=true","cat":"foreign","hls":false},{"name":"Virgin Radio","url":"https://radio.virginradio.co.uk/stream","cat":"foreign","hls":false,"rec":true},{"name":"Radio X","url":"https://media-the.musicradio.com/RadioXLondon","cat":"foreign","hls":false},{"name":"Qmusic Belgium","url":"https://icecast-qmusicbe-cdp.triple-it.nl/qmusic.aac","cat":"foreign","hls":false},{"name":"Chilltrax","url":"https://streamssl2.chilltrax.com/index.html?sid=1","cat":"foreign","hls":false},{"name":"Smooth Chill","url":"https://media-ssl.musicradio.com/SmoothChill","cat":"foreign","hls":false},{"name":"100 Chill","url":"https://radio1.streamserver.link/radio/8110/100chill-aac","cat":"foreign","hls":false},{"name":"Relax FM Chillout","url":"https://pub0201.101.ru/stream/trust/mp3/128/24?","cat":"foreign","hls":false},{"name":"Dance Wave!","url":"https://dancewave.online/dance.mp3","cat":"foreign","hls":false},{"name":"BDPST ROCK (320k)","url":"https://s2.audiostream.hu/bdpstrock_320k","cat":"foreign","hls":false},{"name":"DB Radio","url":"https://audio.mixcloud.stream/secure/hls/,1/e/2/3/81b2-c058-4dd6-bf18-55a088705c8d,1/e/2/3/81b2-c058-4dd6-bf18-55a088705c8d-192K,.m4a.urlset/index.m3u8","cat":"foreign","hls":true},{"name":"ABC Lounge Radio","url":"https://str3.openstream.co/1332?aw_0_1st.collectionid%3D4457%26stationId%3D4457%26publisherId%3D1356%26k%3D1741104127","cat":"foreign","hls":false},{"name":"Radio Relax Nice Côte d'Azur","url":"https://vip2.fastcast4u.com/proxy/sjrelax?mp=/1","cat":"foreign","hls":false},{"name":"Nice Radio","url":"https://niceradio.ice.infomaniak.ch/niceradio.mp3","cat":"foreign","hls":false},{"name":"BBR HIT 40 100.3 Mhz","url":"https://radio.streemlion.com:2065/stream","cat":"foreign","hls":false},{"name":"Beautiful Music 101","url":"https://radio.streemlion.com:1665/stream","cat":"foreign","hls":false},{"name":"Classic Vinyl HD 经典黑胶唱片HD","url":"https://icecast.walmradio.com:8443/classic","cat":"foreign","hls":false},{"name":"FunkLust","url":"https://streaming.funklust.de:8443/mp3","cat":"foreign","hls":false},{"name":"Christmas Vinyl HD Opus","url":"https://icecast.walmradio.com:8443/christmas_opus","cat":"foreign","hls":false},{"name":"- 0 N - Classic Rock on Radio","url":"https://0n-classicrock.radionetz.de/0n-classicrock.mp3","cat":"foreign","hls":false},{"name":"Hollow Earth Radio 🚀","url":"https://centova.rockhost.com/proxy/hollowearthice?mp=/stream","cat":"foreign","hls":false},{"name":"WALM - Old Time Radio","url":"https://icecast.walmradio.com:8443/otr","cat":"foreign","hls":false},{"name":"中广新闻网","url":"https://n03.rcs.revma.com/78fm9wyy2tzuv","cat":"news","hls":false,"tag":"推荐"},{"name":"九八新闻台","url":"https://n17a-eu.rcs.revma.com/pntx1639ntzuv","cat":"news","hls":false,"tag":"新增"},{"name":"RTI 台湾之音","url":"https://streamak0138.akamaized.net/live0138lh-mbm9/_definst_/rti3/chunklist.m3u8","cat":"news","hls":true,"tag":"新增"},{"name":"香港新城电台知讯台","url":"https://1603884249.rsc.cdn77.org/1603884249/index.m3u8","cat":"news","hls":true,"tag":"新增"},{"name":"新加坡 CNA 938","url":"https://28313.live.streamtheworld.com/938NOW_PREM_SC","cat":"news","hls":false,"tag":"新增"},{"name":"NPR 24 Hour","url":"https://npr-ice.streamguys1.com/live.mp3","cat":"news","hls":false,"tag":"新增"},{"name":"Deutschlandfunk","url":"https://st01.sslstream.dlf.de/dlf/01/128/mp3/stream.mp3?aggregator=web","cat":"news","hls":false,"tag":"新增"},{"name":"BBC Radio 4","url":"https://as-hls-ww-live.akamaized.net/pool_55057080/live/ww/bbc_radio_fourfm/bbc_radio_fourfm.isml/bbc_radio_fourfm-audio%3d96000.norewind.m3u8","cat":"news","hls":true,"tag":"新增"},{"name":"Al Jazeera English","url":"https://live-hls-audio-web-aje.getaj.net/VOICE-AJE/01.m3u8","cat":"news","hls":true,"tag":"新增"},{"name":"LBC News","url":"https://media-ssl.musicradio.com/LBCNewsUK","cat":"news","hls":false,"tag":"新增"},{"name":"RMC Info Talk Sport","url":"https://audio.bfmtv.com/rmcradio_128.mp3","cat":"news","hls":false,"tag":"新增"},{"name":"CNR-1 中国之声","url":"https://lhttp.qtfm.cn/live/15318317/64k.mp3","cat":"news","hls":false},{"name":"CCTV13新闻频道","url":"https://piccpndali.v.myalicdn.com/audio/cctv13_2.m3u8","cat":"news","hls":true,"tag":"伴音"},{"name":"BBC World Service","url":"https://stream.live.vc.bbcmedia.co.uk/bbc_world_service","cat":"news","hls":false},{"name":"Bloomberg Radio","url":"https://15693.live.streamtheworld.com/WBBRAMAAC48/HLS/playlist.m3u8","cat":"news","hls":true,"tag":"推荐"},{"name":"国际新闻","url":"https://lhttp-hw.qtfm.cn/live/20500172/64k.mp3","cat":"news","hls":false},{"name":"CRI环球资讯广播","url":"https://sk.cri.cn/905.m3u8","cat":"news","hls":true},{"name":"CRI南海之声广播","url":"https://sk.cri.cn/nhzs.m3u8","cat":"news","hls":true},{"name":"CRI华语环球广播","url":"https://sk.cri.cn/hyhq.m3u8","cat":"news","hls":true},{"name":"CRI世界华声 华语环球方言广播","url":"https://sk.cri.cn/hxfh.m3u8","cat":"news","hls":true},{"name":"CAPITAL 958 城市频道","url":"https://19183.live.streamtheworld.com/CAPITAL958FM_PREM.aac","cat":"news","hls":false},{"name":"香港电台第一台FM92.6 RTHK1","url":"https://rthkradio1-live.akamaized.net/hls/live/2035313/radio1/index_64_a.m3u8","cat":"news","hls":true},{"name":"香港电台第二台FM94.8 RTHK2","url":"https://rthkradio2-live.akamaized.net/hls/live/2040078/radio2/index_64_a.m3u8","cat":"news","hls":true},{"name":"香港电台第五台AM783 RTHK5","url":"https://rthkradio5-live.akamaized.net/hls/live/2040081/radio5/index_64_a.m3u8","cat":"news","hls":true},{"name":"香港电台第六台RTHK6普通话频道","url":"https://rthkradiopth-live.akamaized.net/hls/live/2040082/radiopth/index_64_a.m3u8","cat":"news","hls":true},{"name":"北京新闻广播","url":"https://lhttp-hw.qtfm.cn/live/339/64k.mp3","cat":"news","hls":false},{"name":"北京文艺广播","url":"https://lhttp-hw.qtfm.cn/live/333/64k.mp3","cat":"news","hls":false},{"name":"上海新闻广播","url":"https://lhttp-hw.qtfm.cn/live/270/64k.mp3","cat":"news","hls":false},{"name":"第一财经广播","url":"https://lhttp-hw.qtfm.cn/live/276/64k.mp3","cat":"news","hls":false},{"name":"浙江之声","url":"https://lhttp-hw.qtfm.cn/live/4518/64k.mp3","cat":"news","hls":false},{"name":"江西交通广播","url":"https://lhttp-hw.qtfm.cn/live/1811/64k.mp3","cat":"news","hls":false},{"name":"江西财经广播","url":"https://lhttp-hw.qtfm.cn/live/5021665/64k.mp3","cat":"news","hls":false},{"name":"江西音乐广播","url":"https://lhttp-hw.qtfm.cn/live/1802/64k.mp3","cat":"news","hls":false},{"name":"江西新闻广播","url":"https://lhttp-hw.qtfm.cn/live/1809/64k.mp3","cat":"news","hls":false},{"name":"江西旅游广播","url":"https://lhttp-hw.qtfm.cn/live/20133/64k.mp3","cat":"news","hls":false},{"name":"江西潮台969","url":"https://lhttp-hw.qtfm.cn/live/20500092/64k.mp3","cat":"news","hls":false},{"name":"CNR-2 经济之声","url":"https://satellitepull.cnr.cn/live/wxjjzs/playlist.m3u8","cat":"news","hls":true,"p":"全国"},{"name":"CNR-6 神州之声","url":"https://satellitepull.cnr.cn/live/wxszzs/playlist.m3u8","cat":"news","hls":true,"p":"全国"},{"name":"CNR-7 粤港澳大湾区之声","url":"https://satellitepull.cnr.cn/live/wxhxzs/playlist.m3u8","cat":"news","hls":true,"p":"全国"},{"name":"CNR-8 民族之声","url":"https://satellitepull.cnr.cn/live/wxmzzs/playlist.m3u8","cat":"news","hls":true,"p":"全国"},{"name":"CNR-9 文艺之声","url":"https://satellitepull.cnr.cn/live/wxwyzs/playlist.m3u8","cat":"news","hls":true,"p":"全国"},{"name":"CNR-10 老年之声","url":"https://satellitepull.cnr.cn/live/wxlnzs/playlist.m3u8","cat":"news","hls":true,"p":"全国"},{"name":"CNR-11 藏语广播","url":"https://satellitepull.cnr.cn/live/wxzygb/playlist.m3u8","cat":"news","hls":true,"p":"全国"},{"name":"CNR-13 维吾尔语广播","url":"https://satellitepull.cnr.cn/live/wxwygb/playlist.m3u8","cat":"news","hls":true,"p":"全国"},{"name":"CNR-14 香港之声","url":"https://satellitepull.cnr.cn/live/wxxgzs/playlist.m3u8","cat":"news","hls":true,"p":"全国"},{"name":"CNR-15 中国交通广播","url":"https://satellitepull.cnr.cn/live/wxzgjtgb/playlist.m3u8","cat":"news","hls":true,"p":"全国"},{"name":"央广中国乡村之声","url":"https://satellitepull.cnr.cn/live/wxxczs/playlist.m3u8","cat":"news","hls":true,"p":"全国"},{"name":"央广中华之声","url":"https://satellitepull.cnr.cn/live/wxzhzs/playlist.m3u8","cat":"news","hls":true,"p":"全国"},{"name":"央广南海之声","url":"https://satellitepull.cnr.cn/live/wxnhzs/playlist.m3u8","cat":"news","hls":true,"p":"全国"},{"name":"新闻听天下","url":"https://rscdn.ajmide.com/r_3067/nglive_3067.m3u8","cat":"news","hls":true,"p":"上海"},{"name":"安徽小说评书广播","url":"https://satellitepull.cnr.cn/live/wxahxspsgb/playlist.m3u8","cat":"news","hls":true,"p":"安徽"},{"name":"China Plus","url":"https://sk.cri.cn/am846.m3u8","cat":"news","hls":true,"p":"全国"},{"name":"HardBestFM-Hardcore","url":"https://fm.hardbest.cn/listen/hardcore/radio.mp3","cat":"news","hls":false,"p":"其他"},{"name":"历史档案","url":"https://rscdn.ajmide.com/r_3179/nglive_3179.m3u8","cat":"news","hls":true,"p":"其他"},{"name":"广东珠江经济台","url":"https://satellitepull.cnr.cn/live/wxgdzjjjt/playlist.m3u8","cat":"news","hls":true,"p":"广东"},{"name":"上海第一财经广播 FM90.9","url":"https://rscdn.ajmide.com/r_5/nglive_5.m3u8","cat":"news","hls":true,"p":"上海","f":"FM 90.9"},{"name":"广东交通之声","url":"https://satellitepull.cnr.cn/live/wxgdycjtt/playlist.m3u8","cat":"news","hls":true,"p":"广东"},{"name":"BRTV北京文艺广播","url":"https://brtv-radiolive.rbc.cn/alive/fm876.m3u8","cat":"news","hls":true,"p":"北京"},{"name":"PlayFM 89.7","url":"https://lzlive.vojs.cn/jAmO6Ng/92/live.m3u8","cat":"news","hls":true,"p":"其他","f":"FM 89.7"},{"name":"雨声电台","url":"https://rscdn.ajmide.com/r_3140/nglive_3140.m3u8","cat":"news","hls":true,"p":"其他"},{"name":"河南戏曲广播","url":"https://stream.hndt.com/live/yule/playlist.m3u8","cat":"news","hls":true,"p":"河南"},{"name":"悬疑电台","url":"https://rscdn.ajmide.com/r_3143/nglive_3143.m3u8","cat":"news","hls":true,"p":"其他"},{"name":"HardBestFM","url":"https://fm.hardbest.cn/listen/hardstyle/radio.mp3","cat":"news","hls":false,"p":"其他"},{"name":"广东股市广播","url":"https://satellitepull.cnr.cn/live/wxgdgsgb/playlist.m3u8","cat":"news","hls":true,"p":"广东"},{"name":"讲座精选","url":"https://rscdn.ajmide.com/r_3170/nglive_3170.m3u8","cat":"news","hls":true,"p":"其他"},{"name":"刑警803","url":"https://rscdn.ajmide.com/r_3827/ng3827.m3u8","cat":"news","hls":true,"p":"其他"},{"name":"安徽交通广播","url":"https://satellitepull.cnr.cn/live/wxahjtgb/playlist.m3u8","cat":"news","hls":true,"p":"安徽"},{"name":"流水潺潺","url":"https://rscdn.ajmide.com/r_3141/nglive_3141.m3u8","cat":"news","hls":true,"p":"其他"},{"name":"听·京剧","url":"https://rscdn.ajmide.com/r_3106/nglive_3106.m3u8","cat":"news","hls":true,"p":"其他"},{"name":"上海新闻广播 FM93.4 AM990","url":"https://rscdn.ajmide.com/r_7/nglive_7.m3u8","cat":"news","hls":true,"p":"上海","f":"FM 93.4"},{"name":"科技情报站","url":"https://rscdn.ajmide.com/r_3144/nglive_3144.m3u8","cat":"news","hls":true,"p":"其他"},{"name":"美食电台","url":"https://rscdn.ajmide.com/r_3107/nglive_3107.m3u8","cat":"news","hls":true,"p":"其他"},{"name":"河南交通广播","url":"https://stream.hndt.com/live/jiaotong/playlist.m3u8","cat":"news","hls":true,"p":"河南"},{"name":"好学电台","url":"https://rscdn.ajmide.com/r_3844/nglive_3844.m3u8","cat":"news","hls":true,"p":"其他"},{"name":"上海纪实频道《文化中国》广播版","url":"https://rscdn.ajmide.com/r_3171/nglive_3171.m3u8","cat":"news","hls":true,"p":"上海"},{"name":"听·黄梅戏","url":"https://rscdn.ajmide.com/r_3114/nglive_3114.m3u8","cat":"news","hls":true,"p":"安徽"},{"name":"主播读经典","url":"https://rscdn.ajmide.com/r_3169/nglive_3169.m3u8","cat":"news","hls":true,"p":"其他"},{"name":"BRTV京津冀之声","url":"https://brtv-radiolive.rbc.cn/alive/fm1006.m3u8","cat":"news","hls":true,"p":"北京"},{"name":"湖南金鹰955|Hunan","url":"https://rscdn.ajmide.com/r_1700/nglive_1700.m3u8","cat":"news","hls":true,"p":"湖南","f":"FM 95.5"},{"name":"春天的风","url":"https://radio.pull.hebtv.com/live/hebxw.m3u8","cat":"news","hls":true,"p":"其他"},{"name":"延边朝鲜语新闻综合广播 뉴스종합방송","url":"https://srs.iybtv.cn/audio/AM1206/index.m3u8","cat":"news","hls":true,"p":"吉林"},{"name":"深圳私家车广播 FM94.2","url":"https://satellitepull.cnr.cn/live/wxszsjcgb/playlist.m3u8","cat":"news","hls":true,"p":"广东","f":"FM 94.2"},{"name":"海浪电台","url":"https://rscdn.ajmide.com/r_3137/nglive_3137.m3u8","cat":"news","hls":true,"p":"辽宁"},{"name":"BRTV北京新闻广播","url":"https://brtv-radiolive.rbc.cn/alive/fm945.m3u8","cat":"news","hls":true,"p":"北京"},{"name":"BRTV北京交通广播","url":"https://brtv-radiolive.rbc.cn/alive/fm1039.m3u8","cat":"news","hls":true,"p":"北京"},{"name":"锦州综合频道","url":"https://srs.beijihainews.com.cn/video/jinzhou1/index.m3u8","cat":"news","hls":true,"p":"辽宁"},{"name":"安徽戏曲广播","url":"https://satellitepull.cnr.cn/live/wxahxqgb/playlist.m3u8","cat":"news","hls":true,"p":"安徽"},{"name":"青岛FM96.4 CGTN Radio","url":"https://rscdn.ajmide.com/r_49/nglive_49.m3u8","cat":"news","hls":true,"p":"山东","f":"FM 96.4"},{"name":"黑龙江交通广播","url":"https://satellitepull.cnr.cn/live/wx32hljjtgb/playlist.m3u8","cat":"news","hls":true,"p":"黑龙江"},{"name":"辽宁生活广播","url":"https://rscdn.ajmide.com/r_1638/nglive_1638.m3u8","cat":"news","hls":true,"p":"辽宁"},{"name":"衢州综合广播 FM105.3","url":"https://rscdn.ajmide.com/r_1374/nglive_1374.m3u8","cat":"news","hls":true,"p":"浙江","f":"FM 105.3"},{"name":"吉林新闻综合广播","url":"https://live-jlr.jlntv.cn//live/am738.m3u8","cat":"news","hls":true,"p":"吉林"},{"name":"1分钟推理","url":"https://rscdn.ajmide.com/r_3183/nglive_3183.m3u8","cat":"news","hls":true,"p":"其他"},{"name":"情感电台","url":"https://rscdn.ajmide.com/r_3131/nglive_3131.m3u8","cat":"news","hls":true,"p":"其他"},{"name":"河北交通广播","url":"https://radio.pull.hebtv.com/live/hebjt.m3u8","cat":"news","hls":true,"p":"河北"},{"name":"辽宁资讯广播","url":"https://rscdn.ajmide.com/r_1756/nglive_1756.m3u8","cat":"news","hls":true,"p":"辽宁"},{"name":"辽宁经济广播","url":"https://rscdn.ajmide.com/r_1117/nglive_1117.m3u8","cat":"news","hls":true,"p":"辽宁"},{"name":"锦州经济广播","url":"https://srs.beijihainews.com.cn/video/jjgb/index.m3u8","cat":"news","hls":true,"p":"辽宁"},{"name":"上海戏剧曲艺广播 AM1197 FM97.2","url":"https://rscdn.ajmide.com/r_6/nglive_6.m3u8","cat":"news","hls":true,"p":"上海","f":"FM 97.2"},{"name":"上海交通广播 FM105.7","url":"https://rscdn.ajmide.com/r_1/nglive_1.m3u8","cat":"news","hls":true,"p":"上海","f":"FM 105.7"},{"name":"广东新闻台","url":"https://satellitepull.cnr.cn/live/wxgdxwgb/playlist.m3u8","cat":"news","hls":true,"p":"广东"},{"name":"爱上海 LIVE 24","url":"https://bp-resource-dfl.bestv.cn/148/3/video.m3u8","cat":"news","hls":true,"p":"上海"},{"name":"辽宁交通广播","url":"https://rscdn.ajmide.com/r_1116/nglive_1116.m3u8","cat":"news","hls":true,"p":"辽宁"},{"name":"浙江经济广播","url":"https://ali-m-l.cztv.com/channels/lantian/fm95/128k.m3u8","cat":"news","hls":true,"p":"浙江"},{"name":"湖北之声（调频版）（2）","url":"https://satellitepull.cnr.cn/live/wx32hubzsgb/playlist.m3u8","cat":"news","hls":true,"p":"湖北"},{"name":"云南国际广播 Yunnan International Radio","url":"https://gbw.ynradio.cn/radio/gjgb.stream/playlist.m3u8","cat":"news","hls":true,"p":"云南"},{"name":"BRTV北京城市广播","url":"https://brtv-radiolive.rbc.cn/alive/fm1073.m3u8","cat":"news","hls":true,"p":"北京"},{"name":"上海长三角之声广播 FM89.9","url":"https://rscdn.ajmide.com/r_12/nglive_12.m3u8","cat":"news","hls":true,"p":"上海","f":"FM 89.9"},{"name":"辽宁都市广播","url":"https://rscdn.ajmide.com/r_1119/nglive_1119.m3u8","cat":"news","hls":true,"p":"辽宁"},{"name":"鸟鸣电台","url":"https://rscdn.ajmide.com/r_3165/nglive_3165.m3u8","cat":"news","hls":true,"p":"其他"},{"name":"Hk","url":"https://rthkradiocnrhk-live.akamaized.net/hls/live/2046111/radiocnrhk/master.m3u8","cat":"news","hls":true,"p":"香港"},{"name":"辽宁之声","url":"https://rscdn.ajmide.com/r_1118/nglive_1118.m3u8","cat":"news","hls":true,"p":"辽宁"},{"name":"新疆汉语新闻广播","url":"https://satellitepull.cnr.cn/live/wxxjxwgb/playlist.m3u8","cat":"news","hls":true,"p":"新疆"},{"name":"广东城市之声","url":"https://satellitepull.cnr.cn/live/wxgdcszs/playlist.m3u8","cat":"news","hls":true,"p":"广东"},{"name":"云南交通之声","url":"https://satellitepull.cnr.cn/live/wxynjtgb/playlist.m3u8","cat":"news","hls":true,"p":"云南"},{"name":"吉林交通广播","url":"https://live-jlr.jlntv.cn/live/fm1038.m3u8","cat":"news","hls":true,"p":"吉林"},{"name":"南方生活广播","url":"https://satellitepull.cnr.cn/live/wxgdnfshgb/playlist.m3u8","cat":"news","hls":true,"p":"广东"},{"name":"安徽综合广播","url":"https://satellitepull.cnr.cn/live/wxahxxgb/playlist.m3u8","cat":"news","hls":true,"p":"安徽"},{"name":"河北文艺广播","url":"https://radio.pull.hebtv.com/live/hebwy.m3u8","cat":"news","hls":true,"p":"河北"},{"name":"吉林乡村广播","url":"https://live-jlr.jlntv.cn/live/fm976.m3u8","cat":"news","hls":true,"p":"吉林"},{"name":"呼伦贝尔蒙语广播","url":"https://satellitepull.cnr.cn/live/wx32nmghlbemygb/playlist.m3u8?wsSession=c650605f64c6488d38b66982-174814238782426&wsIPSercert=302e928c9e06924943d63c021170d763","cat":"news","hls":true,"p":"内蒙古"},{"name":"安徽旅游广播","url":"https://satellitepull.cnr.cn/live/wxahlygb/playlist.m3u8","cat":"news","hls":true,"p":"安徽"},{"name":"黑龙江生活广播","url":"https://satellitepull.cnr.cn/live/wx32hljsjcgb/playlist.m3u8","cat":"news","hls":true,"p":"黑龙江"},{"name":"上虞广播-2","url":"https://l.cztvcloud.com/channels/lantian/SXshangyu2/720p.m3u8","cat":"news","hls":true,"p":"浙江"},{"name":"延边交通文艺广播","url":"https://srs.iyb983.cn/audio/FM1059/index.m3u8","cat":"news","hls":true,"p":"吉林"},{"name":"延边朝鲜语文艺生活广播 문예생활방송","url":"https://srs.iybtv.cn/audio/FM1023/index.m3u8","cat":"news","hls":true,"p":"吉林"},{"name":"风声电台","url":"https://rscdn.ajmide.com/r_3164/nglive_3164.m3u8","cat":"news","hls":true,"p":"其他"},{"name":"延边旅游广播","url":"https://srs.iyb983.cn/audio/FM1046/index.m3u8","cat":"news","hls":true,"p":"吉林"},{"name":"闵行综合广播","url":"https://rscdn.ajmide.com/r_1614/nglive_1614.m3u8","cat":"news","hls":true,"p":"上海"},{"name":"雪声电台","url":"https://rscdn.ajmide.com/r_3162/nglive_3162.m3u8","cat":"news","hls":true,"p":"其他"},{"name":"蛤蜊讲故事","url":"https://rscdn.ajmide.com/r_2951/nglive_2951.m3u8","cat":"news","hls":true,"p":"其他"},{"name":"馒头说·历史的温度","url":"https://rscdn.ajmide.com/r_3172/nglive_3172.m3u8","cat":"news","hls":true,"p":"其他"},{"name":"黑龙江新闻广播","url":"https://satellitepull.cnr.cn/live/wx32hljxwgb/playlist.m3u8","cat":"news","hls":true,"p":"黑龙江"},{"name":"CNR-15 中国交通广播长三角频率","url":"https://rscdn.ajmide.com/r_2919/nglive_2919.m3u8","cat":"news","hls":true,"p":"全国"},{"name":"辽宁乡村广播","url":"https://rscdn.ajmide.com/r_1122/nglive_1122.m3u8","cat":"news","hls":true,"p":"辽宁"},{"name":"锡林郭勒蒙语广播","url":"https://satellitepull.cnr.cn/live/wx32nmgxlglmygb/playlist.m3u8?wsSession=d966c1f28016a758d88ba0c2-174779643946624&wsIPSercert=2683acdad9e689f89519c7ec3f7e218b","cat":"news","hls":true,"p":"内蒙古"},{"name":"广东南粤之声","url":"https://satellitepull.cnr.cn/live/wxnyzs/playlist.m3u8","cat":"news","hls":true,"p":"广东"},{"name":"河北经济广播（故事广播）","url":"https://radio.pull.hebtv.com/live/hebjj.m3u8","cat":"news","hls":true,"p":"河北"},{"name":"云南经济广播","url":"https://gbw.ynradio.cn/radio/jjgb.stream/playlist.m3u8","cat":"news","hls":true,"p":"云南"},{"name":"海口综合广播 FM101.8","url":"https://live2.hkbtv.cn/live/fm1018.m3u8","cat":"news","hls":true,"p":"海南","f":"FM 101.8"},{"name":"阿拉善汉语综合广播","url":"https://satellitepull.cnr.cn/live/wx32nmgalshygb/playlist.m3u8","cat":"news","hls":true,"p":"内蒙古"},{"name":"陕西农村广播","url":"https://satellitepull.cnr.cn/live/wxsxxncgb/playlist.m3u8","cat":"news","hls":true,"p":"陕西"},{"name":"宜昌新闻综合广播","url":"https://liveplay.ycrmt.cn/fm/xwt.m3u8","cat":"news","hls":true,"p":"湖北"},{"name":"百色综合广播 FM105.2","url":"https://vod.bsyjrb.cn/live/9cb859019bb6.m3u8","cat":"news","hls":true,"p":"广西","f":"FM 105.2"},{"name":"高平综合广播 FM88.5","url":"https://live.gprmt.cn/aac_FM885/playlist.m3u8","cat":"news","hls":true,"p":"山西","f":"FM 88.5"},{"name":"甘肃农村广播","url":"https://rscdn.ajmide.com/r_1246/nglive_1246.m3u8","cat":"news","hls":true,"p":"甘肃"},{"name":"江西综合新闻广播","url":"https://satellitepull.cnr.cn/live/wx32jiangxxwgb/playlist.m3u8","cat":"news","hls":true,"p":"江西"},{"name":"临夏综合广播","url":"https://play.kankanlive.com/live/1719371517772901.m3u8","cat":"news","hls":true,"p":"甘肃"},{"name":"CNR-15 中国交通广播甘肃","url":"https://rscdn.ajmide.com/r_2865/nglive_2865.m3u8","cat":"news","hls":true,"p":"全国"},{"name":"CNR-15 中国交通广播河北","url":"https://rscdn.ajmide.com/r_1968/nglive_1968.m3u8","cat":"news","hls":true,"p":"全国"},{"name":"资阳综合广播","url":"https://zbzy.zyrb.com.cn/sclivedt/zydt.m3u8","cat":"news","hls":true,"p":"四川"},{"name":"河北文艺广播 高清","url":"https://satellitepull.cnr.cn/live/wxhebwygb/playlist.m3u8?wsSession=c650605f64c6488d38b66982-174814121476253&wsIPSercert=302e928c9e06924943d63c021170d763","cat":"news","hls":true,"p":"河北"},{"name":"河北经济广播 高清","url":"https://satellitepull.cnr.cn/live/wxhebjjgb/playlist.m3u8?wsSession=a919bd0baf31a1a6f3966f08-174814197009714&wsIPSercert=302e928c9e06924943d63c021170d763","cat":"news","hls":true,"p":"河北"},{"name":"河北生活广播 高清","url":"https://satellitepull.cnr.cn/live/wxhebshgb/playlist.m3u8?wsSession=5047841c34cc76f1a161d1fe-174814204119356&wsIPSercert=302e928c9e06924943d63c021170d763","cat":"news","hls":true,"p":"河北"},{"name":"福建经济广播","url":"https://satellitepull.cnr.cn/live/wx32fjdnjjgb/playlist.m3u8","cat":"news","hls":true,"p":"福建"},{"name":"上虞广播-1","url":"https://l.cztvcloud.com/channels/lantian/SXshangyu1/720p.m3u8","cat":"news","hls":true,"p":"浙江"},{"name":"山东经济广播","url":"https://satellitepull.cnr.cn/live/wxsdjjgb/playlist.m3u8","cat":"news","hls":true,"p":"山东"},{"name":"陇西综合广播","url":"https://play.kankanlive.com/live/1733905755908367.m3u8","cat":"news","hls":true,"p":"甘肃"},{"name":"永昌综合广播FM106.2","url":"https://play.kankanlive.com/live/1770863457995110.m3u8","cat":"news","hls":true,"p":"甘肃","f":"FM 106.2"},{"name":"北部湾之声 The Voice of Beibu Gulf","url":"https://satellitepull.cnr.cn/live/wx32gxdwgb/playlist.m3u8","cat":"news","hls":true,"p":"广西"},{"name":"平凉交通广播","url":"https://play.kankanlive.com/live/1694762955080949.m3u8","cat":"news","hls":true,"p":"甘肃"},{"name":"乐游广播","url":"https://rscdn.ajmide.com/r_3834/nglive_3834.m3u8","cat":"news","hls":true,"p":"其他"},{"name":"庆阳新闻综合广播","url":"https://play.kankanlive.com/live/1712564707088949.m3u8","cat":"news","hls":true,"p":"甘肃"},{"name":"听·昆曲","url":"https://rscdn.ajmide.com/r_3115/nglive_3115.m3u8","cat":"news","hls":true,"p":"其他"},{"name":"兰州生活文艺广播","url":"https://liveplus.lzr.com.cn/aac_shwy/HD/live.m3u8","cat":"news","hls":true,"p":"甘肃"},{"name":"内蒙古新闻综合广播","url":"https://satellitepull.cnr.cn/live/wx32nmghyzhxwgb/playlist.m3u8","cat":"news","hls":true,"p":"内蒙古"},{"name":"云南新闻广播","url":"https://gbw.ynradio.cn/radio/xwgb.stream/playlist.m3u8","cat":"news","hls":true,"p":"云南"},{"name":"听·沪剧","url":"https://rscdn.ajmide.com/r_3103/nglive_3103.m3u8","cat":"news","hls":true,"p":"其他"},{"name":"那曲综合广播","url":"https://pili-live-hls-zdzz-tv.zzxwcm.cn/zdzz-tv/nqzhgb.m3u8","cat":"news","hls":true,"p":"西藏"},{"name":"广东文体广播","url":"https://satellitepull.cnr.cn/live/wxgdwtgb/playlist.m3u8","cat":"news","hls":true,"p":"广东"},{"name":"雷声电台","url":"https://rscdn.ajmide.com/r_3163/nglive_3163.m3u8","cat":"news","hls":true,"p":"其他"},{"name":"黑龙江朝语广播","url":"https://satellitepull.cnr.cn/live/wx32hljcygb/playlist.m3u8?wsSession=a919bd0baf31a1a6f3966f08-174778330216034&wsIPSercert=2683acdad9e689f89519c7ec3f7e218b","cat":"news","hls":true,"p":"黑龙江"},{"name":"吉林资讯广播","url":"https://live-jlr.jlntv.cn/live/fm1001.m3u8","cat":"news","hls":true,"p":"吉林"},{"name":"呼伦贝尔汉语广播","url":"https://satellitepull.cnr.cn/live/wx32nmghlbehygb/playlist.m3u8?wsSession=d966c1f28016a758d88ba0c2-174814248595620&wsIPSercert=302e928c9e06924943d63c021170d763","cat":"news","hls":true,"p":"内蒙古"},{"name":"河北生活广播","url":"https://radio.pull.hebtv.com/live/hebshzx.m3u8","cat":"news","hls":true,"p":"河北"},{"name":"沈阳新闻综合广播","url":"https://rscdn.ajmide.com/r_1288/nglive_1288.m3u8","cat":"news","hls":true,"p":"辽宁"},{"name":"锦州新闻广播","url":"https://srs.beijihainews.com.cn/video/FM927/index.m3u8","cat":"news","hls":true,"p":"辽宁"},{"name":"张家口综艺广播","url":"https://rscdn.ajmide.com/r_1816/nglive_1816.m3u8","cat":"news","hls":true,"p":"河北"},{"name":"福建新闻综合广播","url":"https://satellitepull.cnr.cn/live/wx32fjxwgb/playlist.m3u8","cat":"news","hls":true,"p":"福建"},{"name":"内蒙古交通之声","url":"https://satellitepull.cnr.cn/live/wx32nmgjtgb/playlist.m3u8","cat":"news","hls":true,"p":"内蒙古"},{"name":"麻城综合广播","url":"https://video.yscxy.cn:8888/mctv3.m3u8?t=${Date.now()}","cat":"news","hls":true,"p":"湖北"},{"name":"榆林综合广播","url":"https://hplayer1.juyun.tv/camera/115987102.m3u8","cat":"news","hls":true,"p":"陕西"},{"name":"广西综合广播 新闻910","url":"https://satellitepull.cnr.cn/live/wx32gxrmgb/playlist.m3u8","cat":"news","hls":true,"p":"广西","f":"FM 91.0"},{"name":"镇江文艺广播","url":"https://zjtv-wshls.homecdn.com/live/64524.m3u8","cat":"news","hls":true,"p":"江苏"},{"name":"河南新闻广播","url":"https://stream.hndt.com/live/xinwen/playlist.m3u8","cat":"news","hls":true,"p":"河南"},{"name":"连云港交通广播","url":"https://rscdn.ajmide.com/r_2481/nglive_2481.m3u8","cat":"news","hls":true,"p":"江苏"},{"name":"四川交通广播","url":"https://satellitepull.cnr.cn/live/wxscjtgb/playlist.m3u8","cat":"news","hls":true,"p":"四川"},{"name":"河南信息广播","url":"https://stream.hndt.com/live/leling/playlist.m3u8","cat":"news","hls":true,"p":"河南"},{"name":"黑龙江老年·少儿广播","url":"https://satellitepull.cnr.cn/live/wx32hljajgb/playlist.m3u8","cat":"news","hls":true,"p":"黑龙江"},{"name":"浙江交通之声 FM93","url":"https://satellitepull.cnr.cn/live/wxzjjtgb/playlist.m3u8","cat":"news","hls":true,"p":"浙江","f":"FM 93"},{"name":"连云港综合广播","url":"https://livenew.lyg1.com/LYGZHGB/playlist.m3u8","cat":"news","hls":true,"p":"江苏"},{"name":"重庆都市广播","url":"https://satellitepull.cnr.cn/live/wxcqdsgb/playlist.m3u8","cat":"news","hls":true,"p":"重庆"},{"name":"广西交通广播","url":"https://stream.bbrtv.com:10443/hls/scGbVLJGR/scGbVLJGR_live.m3u8","cat":"news","hls":true,"p":"广西"},{"name":"北部湾之声","url":"https://stream.bbrtv.com:10443/hls/_6ax4Y1MR/_6ax4Y1MR_live.m3u8","cat":"news","hls":true,"p":"广西"},{"name":"福建交通广播","url":"https://satellitepull.cnr.cn/live/wx32fjdnjtgb/playlist.m3u8","cat":"news","hls":true,"p":"福建"},{"name":"湖北经济广播","url":"https://satellitepull.cnr.cn/live/wx32hubjjgb/playlist.m3u8","cat":"news","hls":true,"p":"湖北"},{"name":"嵊州综合广播 FM100.3","url":"https://l.cztvcloud.com/channels/lantian/SXshengzhouaud/128k.m3u8","cat":"news","hls":true,"p":"浙江","f":"FM 100.3"},{"name":"淮北综合广播","url":"https://rscdn.ajmide.com/r_2445/nglive_2445.m3u8","cat":"news","hls":true,"p":"安徽"},{"name":"河南经济广播","url":"https://stream.hndt.com/live/jingji/playlist.m3u8","cat":"news","hls":true,"p":"河南"},{"name":"吉林经济广播 老年频率","url":"https://live-jlr.jlntv.cn/live/fm953.m3u8","cat":"news","hls":true,"p":"吉林"},{"name":"河北交通广播 高清","url":"https://satellitepull.cnr.cn/live/wxhebjtgb/playlist.m3u8?wsSession=a919bd0baf31a1a6f3966f08-174814190710731&wsIPSercert=302e928c9e06924943d63c021170d763","cat":"news","hls":true,"p":"河北"},{"name":"安徽农村广播","url":"https://satellitepull.cnr.cn/live/wxahncgb/playlist.m3u8","cat":"news","hls":true,"p":"安徽"},{"name":"萧山综合广播","url":"https://l.cztvcloud.com/channels/lantian/SXxiaoshanaud1/128k.m3u8","cat":"news","hls":true,"p":"浙江"},{"name":"安徽经济广播","url":"https://satellitepull.cnr.cn/live/wxahjjgb/playlist.m3u8","cat":"news","hls":true,"p":"安徽"},{"name":"甘肃新闻综合广播","url":"https://rscdn.ajmide.com/r_1249/nglive_1249.m3u8","cat":"news","hls":true,"p":"甘肃"},{"name":"甘肃交通广播","url":"https://rscdn.ajmide.com/r_1224/nglive_1224.m3u8","cat":"news","hls":true,"p":"甘肃"},{"name":"贵州综合广播","url":"https://satellitepull.cnr.cn/live/wx32gzwxwzhgb/playlist.m3u8","cat":"news","hls":true,"p":"贵州"},{"name":"西安交通旅游广播","url":"https://stream3.xiancity.cn/5/sd/live.m3u8","cat":"news","hls":true,"p":"陕西"},{"name":"宜昌交通广播","url":"https://liveplay.ycrmt.cn/fm/jtt.m3u8","cat":"news","hls":true,"p":"湖北"},{"name":"内蒙古农村牧区广播","url":"https://satellitepull.cnr.cn/live/wx32nmglyzs/playlist.m3u8","cat":"news","hls":true,"p":"内蒙古"},{"name":"广西文艺广播","url":"https://stream.bbrtv.com:10443/hls/rCjJ4Y1MR/rCjJ4Y1MR_live.m3u8","cat":"news","hls":true,"p":"广西"},{"name":"阳光悦读智听电台","url":"https://rscdn.ajmide.com/r_3853/nglive_3853.m3u8","cat":"news","hls":true,"p":"其他"},{"name":"厦门交通旅游广播","url":"https://rscdn.ajmide.com/r_1152/nglive_1152.m3u8","cat":"news","hls":true,"p":"福建"},{"name":"厦门综合广播","url":"https://rscdn.ajmide.com/r_1274/nglive_1274.m3u8","cat":"news","hls":true,"p":"福建"},{"name":"河北综合广播","url":"https://radio.pull.hebtv.com/live/hebzh.m3u8","cat":"news","hls":true,"p":"河北"},{"name":"泾县新闻综合广播","url":"https://apisave.jxnn.cn/hls/jxfm/playlist.m3u8","cat":"news","hls":true,"p":"安徽"},{"name":"陕西交通广播","url":"https://satellitepull.cnr.cn/live/wxsxxjtgb/playlist.m3u8","cat":"news","hls":true,"p":"陕西"},{"name":"阿拉善蒙语综合广播","url":"https://satellitepull.cnr.cn/live/wx32nmgalsmygb/playlist.m3u8","cat":"news","hls":true,"p":"内蒙古"},{"name":"山西综合广播","url":"https://satellitepull.cnr.cn/live/wxssxxwgb/playlist.m3u8","cat":"news","hls":true,"p":"山西"},{"name":"广德综合广播 FM89.3","url":"https://live.gdtv.ah.cn/live/FM893.m3u8","cat":"news","hls":true,"p":"安徽","f":"FM 89.3"},{"name":"河北综合广播 高清","url":"https://satellitepull.cnr.cn/live/wxhebzhgb/playlist.m3u8?wsSession=d966c1f28016a758d88ba0c2-174814184394876&wsIPSercert=302e928c9e06924943d63c021170d763","cat":"news","hls":true,"p":"河北"},{"name":"定西综合广播","url":"https://play.kankanlive.com/live/1745232015441290.m3u8","cat":"news","hls":true,"p":"甘肃"},{"name":"定西交通广播","url":"https://play.kankanlive.com/live/1745231947900292.m3u8","cat":"news","hls":true,"p":"甘肃"},{"name":"平凉综合广播","url":"https://play.kankanlive.com/live/1750649719216047.m3u8","cat":"news","hls":true,"p":"甘肃"},{"name":"酒泉综合广播 FM101.5","url":"https://play.kankanlive.com/live/1743389402991299.m3u8","cat":"news","hls":true,"p":"甘肃","f":"FM 101.5"},{"name":"甘南综合广播","url":"https://play.kankanlive.com/live/1715588420818938.m3u8","cat":"news","hls":true,"p":"甘肃"},{"name":"甘南藏语广播","url":"https://play.kankanlive.com/live/1715588389099939.m3u8","cat":"news","hls":true,"p":"甘肃"},{"name":"兰州综合广播","url":"https://liveplus.lzr.com.cn/aac_zhgb/HD/live.m3u8","cat":"news","hls":true,"p":"甘肃"},{"name":"河南旅游广播","url":"https://stream.hndt.com/live/sijiache/playlist.m3u8","cat":"news","hls":true,"p":"河南"},{"name":"广安综合广播","url":"https://live1.gatv.com.cn:90/live/xwgb.m3u8","cat":"news","hls":true,"p":"四川"},{"name":"金融青年电台","url":"https://rscdn.ajmide.com/r_3836/nglive_3836.m3u8","cat":"news","hls":true,"p":"其他"},{"name":"贵州经济广播","url":"https://satellitepull.cnr.cn/live/wx32gzjjgb/playlist.m3u8","cat":"news","hls":true,"p":"贵州"},{"name":"长三角公共卫生网络电台","url":"https://rscdn.ajmide.com/r_3142/nglive_3142.m3u8","cat":"news","hls":true,"p":"上海"},{"name":"嘉峪关综合广播","url":"https://play.kankanlive.com/live/1754366461934397.m3u8","cat":"news","hls":true,"p":"甘肃"},{"name":"广安交通旅游广播","url":"https://live1.gatv.com.cn:90/live/LYJT.m3u8","cat":"news","hls":true,"p":"四川"},{"name":"张家口城市生活广播","url":"https://rscdn.ajmide.com/r_1806/nglive_1806.m3u8","cat":"news","hls":true,"p":"河北"},{"name":"张家口旅游广播","url":"https://rscdn.ajmide.com/r_1827/nglive_1827.m3u8","cat":"news","hls":true,"p":"河北"},{"name":"荆门综合广播","url":"https://live.jmtv.com.cn/xwzhpl/sd/live.m3u8","cat":"news","hls":true,"p":"湖北"},{"name":"南昌综合广播","url":"https://rscdn.ajmide.com/r_1277/nglive_1277.m3u8","cat":"news","hls":true,"p":"江西"},{"name":"榆林交通文艺广播","url":"https://hplayer1.juyun.tv/camera/115978148.m3u8","cat":"news","hls":true,"p":"陕西"},{"name":"银川综合广播","url":"https://rscdn.ajmide.com/r_1286/nglive_1286.m3u8","cat":"news","hls":true,"p":"宁夏"},{"name":"银川都市经济广播","url":"https://rscdn.ajmide.com/r_1284/nglive_1284.m3u8","cat":"news","hls":true,"p":"宁夏"},{"name":"延安综合广播","url":"https://srs.yanews.cn/audio/FM107-7/index.m3u8","cat":"news","hls":true,"p":"陕西"},{"name":"金华对农广播","url":"https://rscdn.ajmide.com/r_1348/nglive_1348.m3u8","cat":"news","hls":true,"p":"浙江"},{"name":"武威新闻综合广播 FM89.9","url":"https://play.kankanlive.com/live/1664439917433940.m3u8","cat":"news","hls":true,"p":"甘肃","f":"FM 89.9"},{"name":"金华综合广播","url":"https://rscdn.ajmide.com/r_1346/nglive_1346.m3u8","cat":"news","hls":true,"p":"浙江"},{"name":"河北旅游文化广播","url":"https://radio.pull.hebtv.com/live/hebly.m3u8","cat":"news","hls":true,"p":"河北"},{"name":"海口旅游交通广播","url":"https://live2.hkbtv.cn/live/fm954.m3u8","cat":"news","hls":true,"p":"海南"},{"name":"丽水综合广播","url":"https://rscdn.ajmide.com/r_2868/nglive_2868.m3u8","cat":"news","hls":true,"p":"浙江"},{"name":"海口生活广播 FM104.4","url":"https://live2.hkbtv.cn/live/fm1044.m3u8","cat":"news","hls":true,"p":"海南","f":"FM 104.4"},{"name":"连云港新农村广播","url":"https://rscdn.ajmide.com/r_2482/nglive_2482.m3u8","cat":"news","hls":true,"p":"江苏"},{"name":"宿州交通广播","url":"https://rscdn.ajmide.com/r_2525/nglive_2525.m3u8","cat":"news","hls":true,"p":"安徽"},{"name":"马鞍山生活故事广播","url":"https://rscdn.ajmide.com/r_139/nglive_139.m3u8","cat":"news","hls":true,"p":"安徽"},{"name":"会宁综合广播","url":"https://play.kankanlive.com/live/1721805639071291.m3u8","cat":"news","hls":true,"p":"甘肃"},{"name":"河南农村广播","url":"https://stream.hndt.com/live/nongcun/playlist.m3u8","cat":"news","hls":true,"p":"河南"},{"name":"陕西新闻广播","url":"https://satellitepull.cnr.cn/live/wxsxxxwgb/playlist.m3u8","cat":"news","hls":true,"p":"陕西"},{"name":"克拉玛依汉语综合广播 FM92.6 AM1179","url":"https://live-news.kelamayi.com.cn/hls/k926/index.m3u8","cat":"news","hls":true,"p":"新疆","f":"FM 92.6"},{"name":"克拉玛依维吾尔语综合广播 FM90.7 AM882","url":"https://live-news.kelamayi.com.cn/hls/k907/index.m3u8","cat":"news","hls":true,"p":"新疆","f":"FM 90.7"},{"name":"锡林郭勒汉语广播","url":"https://satellitepull.cnr.cn/live/wx32nmgxlglhygb/playlist.m3u8?wsSession=d966c1f28016a758d88ba0c2-174779662031724&wsIPSercert=2683acdad9e689f89519c7ec3f7e218b","cat":"news","hls":true,"p":"内蒙古"},{"name":"福建987私家车广播","url":"https://satellitepull.cnr.cn/live/wx32fjdndsgb/playlist.m3u8","cat":"news","hls":true,"p":"福建","f":"FM 98.7"},{"name":"运城文艺广播","url":"https://live.0359tv.com/lsdream/p3e1Pzg/live.m3u8","cat":"news","hls":true,"p":"山西"},{"name":"青海经济广播","url":"https://satellitepull.cnr.cn/live/wx32qhjjgb/playlist.m3u8","cat":"news","hls":true,"p":"青海"},{"name":"河北农民广播","url":"https://radio.pull.hebtv.com/live/hebnczx.m3u8","cat":"news","hls":true,"p":"河北"},{"name":"榆林生活资讯广播","url":"https://hplayer1.juyun.tv/camera/115986128.m3u8","cat":"news","hls":true,"p":"陕西"},{"name":"陕西经济广播·唐诗电台","url":"https://satellitepull.cnr.cn/live/wxsxxjjgb/playlist.m3u8","cat":"news","hls":true,"p":"陕西"},{"name":"香港普通话台","url":"https://rthkradiopth-live.akamaized.net/hls/live/2040082/radiopth/master.m3u8","cat":"news","hls":true,"p":"香港"},{"name":"RTHK radio 2","url":"https://rthkaudio2-lh.akamaihd.net/i/radio2_1@355865/index_56_a-p.m3u8","cat":"news","hls":true,"p":"香港"},{"name":"RTHK Radio 5","url":"https://rthkaudio5-lh.akamaihd.net/i/radio5_1@355868/index_56_a-p.m3u8","cat":"news","hls":true,"p":"香港"},{"name":"RTHK radio 3","url":"https://rthkaudio3-lh.akamaihd.net/i/radio3_1@355866/index_56_a-p.m3u8","cat":"news","hls":true,"p":"香港"},{"name":"RTHK Radio 8 央廣粵港澳大灣區之聲","url":"https://rthkradiocmgrgb-live.akamaized.net/hls/live/2046112/radiocmgrgb/master.m3u8","cat":"news","hls":true,"p":"香港"},{"name":"香港電台第八台","url":"https://rthkradiocmgrgb-live.akamaized.net/hls/live/2046112/radiocmgrgb/index_64_a.m3u8","cat":"news","hls":true,"p":"香港"},{"name":"香港電台第六台","url":"https://rthkradiocnrhk-live.akamaized.net/hls/live/2046111/radiocnrhk/index_64_a.m3u8","cat":"news","hls":true,"p":"香港"},{"name":"深圳交通廣播","url":"https://satellitepull.cnr.cn/live/wxszjjpl/playlist.m3u8","cat":"news","hls":true,"p":"广东"},{"name":"江苏交通广播 FM101.1","url":"https://lzlive.vojs.cn/4TaHTeL/92/live.m3u8","cat":"news","hls":true,"p":"江苏","f":"FM 101.1"},{"name":"江苏新闻综合广播 AM702","url":"https://lzlive.vojs.cn/rTyLc36/92/live.m3u8","cat":"news","hls":true,"p":"江苏","f":"AM 702"},{"name":"江苏新闻广播 FM93.7","url":"https://lzlive.vojs.cn/5Fo8mMX/92/live.m3u8","cat":"news","hls":true,"p":"江苏","f":"FM 93.7"},{"name":"江苏文艺广播","url":"https://lzlive.vojs.cn/pL6NkZo/92/live.m3u8","cat":"news","hls":true,"p":"江苏"},{"name":"江苏故事广播 AM1206","url":"https://lzlive.vojs.cn/rWjyus9/92/live.m3u8","cat":"news","hls":true,"p":"江苏","f":"AM 1206"},{"name":"江苏健康广播 AM846","url":"https://lzlive.vojs.cn/EWpb5Ov/92/live.m3u8","cat":"news","hls":true,"p":"江苏","f":"AM 846"},{"name":"江苏金陵之声 FM99.7","url":"https://lzlive.vojs.cn/Hd2hIgM/92/live.m3u8","cat":"news","hls":true,"p":"江苏","f":"FM 99.7"},{"name":"南京新闻综合广播 FM106.9","url":"https://hls.njgb.com/live_hls/1/playlist.m3u8","cat":"news","hls":true,"p":"江苏","f":"FM 106.9"},{"name":"南京交通广播 FM102.4","url":"https://hls.njgb.com/live_hls/2/playlist.m3u8","cat":"news","hls":true,"p":"江苏","f":"FM 102.4"},{"name":"南京体育广播 FM104.3","url":"https://hls.njgb.com/live_hls/3/playlist.m3u8","cat":"news","hls":true,"p":"江苏","f":"FM 104.3"},{"name":"南京经济广播 FM98.1","url":"https://hls.njgb.com/live_hls/6/playlist.m3u8","cat":"news","hls":true,"p":"江苏","f":"FM 98.1"},{"name":"重庆经济广播","url":"https://satellitepull.cnr.cn/live/wxcqjjgb/playlist.m3u8","cat":"news","hls":true,"p":"重庆"},{"name":"重庆文艺广播","url":"https://satellitepull.cnr.cn/live/wxcqwygb/playlist.m3u8","cat":"news","hls":true,"p":"重庆"},{"name":"重庆之声","url":"https://satellitepull.cnr.cn/live/wxcqxwgb/playlist.m3u8","cat":"news","hls":true,"p":"重庆"},{"name":"内蒙古蒙语对外广播·草原之声","url":"https://satellitepull.cnr.cn/live/wx32nmgdwgb/playlist.m3u8","cat":"news","hls":true,"p":"内蒙古"},{"name":"内蒙古蒙语新闻综合广播","url":"https://satellitepull.cnr.cn/live/wx32nmgmygb/playlist.m3u8","cat":"news","hls":true,"p":"内蒙古"},{"name":"延边文艺生活广播","url":"https://satellitepull.cnr.cn/live/wxybwyshgb/playlist.m3u8","cat":"news","hls":true,"p":"吉林"},{"name":"黑龙江朝鲜语广播","url":"https://satellitepull.cnr.cn/live/wx32hljcygb/playlist.m3u8","cat":"news","hls":true,"p":"黑龙江"},{"name":"黑龙江乡村广播","url":"https://satellitepull.cnr.cn/live/wx32hljxcgb/playlist.m3u8","cat":"news","hls":true,"p":"黑龙江"},{"name":"绍兴交通广播","url":"https://live.shaoxing.com.cn/audio/s10001-jt2/index.m3u8","cat":"news","hls":true,"p":"浙江"},{"name":"绍兴之声","url":"https://live.shaoxing.com.cn/audio/s10001-xw1/index.m3u8","cat":"news","hls":true,"p":"浙江"},{"name":"浙江城市之声","url":"https://satellitepull.cnr.cn/live/wxzjcszs/playlist.m3u8","cat":"news","hls":true,"p":"浙江"},{"name":"安徽生活广播·城市之声","url":"https://satellitepull.cnr.cn/live/wxahshgb/playlist.m3u8","cat":"news","hls":true,"p":"安徽"},{"name":"福建东南广播","url":"https://satellitepull.cnr.cn/live/wx32fjdngb/playlist.m3u8","cat":"news","hls":true,"p":"福建"},{"name":"福州交通之声","url":"https://live.zohi.tv/audio/s10001-FM876/index.m3u8","cat":"news","hls":true,"p":"福建"},{"name":"福州新闻广播","url":"https://live.zohi.tv/audio/s10001-FM944/index.m3u8","cat":"news","hls":true,"p":"福建"},{"name":"福州左海之声","url":"https://live.zohi.tv/audio/s10001-FM901/index.m3u8","cat":"news","hls":true,"p":"福建"},{"name":"青岛音体广播","url":"https://video11.qtv.com.cn/zhiboytgb-sd/manifest.m3u8","cat":"news","hls":true,"p":"山东"},{"name":"山东交通广播","url":"https://satellitepull.cnr.cn/live/wxsdjtgb/playlist.m3u8","cat":"news","hls":true,"p":"山东"},{"name":"山东体育休闲广播","url":"https://satellitepull.cnr.cn/live/wxsdtyxxgb/playlist.m3u8","cat":"news","hls":true,"p":"山东"},{"name":"山东乡村广播","url":"https://satellitepull.cnr.cn/live/wxsdxcgb/playlist.m3u8","cat":"news","hls":true,"p":"山东"},{"name":"楚天交通广播","url":"https://satellitepull.cnr.cn/live/wx32hubctjtgb/playlist.m3u8","cat":"news","hls":true,"p":"湖北"},{"name":"湖南交通广播","url":"https://satellitepull.cnr.cn/live/wx32hunjtgb/playlist.m3u8","cat":"news","hls":true,"p":"湖南"},{"name":"湖南经济广播","url":"https://satellitepull.cnr.cn/live/wx32hunjjgb/playlist.m3u8","cat":"news","hls":true,"p":"湖南"},{"name":"湖南潇湘之声","url":"https://satellitepull.cnr.cn/live/wx32hunyygb/playlist.m3u8","cat":"news","hls":true,"p":"湖南"},{"name":"湖南综合广播","url":"https://satellitepull.cnr.cn/live/wx32hunxwgb/playlist.m3u8","cat":"news","hls":true,"p":"湖南"},{"name":"海南新闻广播","url":"https://satellitepull.cnr.cn/live/wxhainxwgb/playlist.m3u8","cat":"news","hls":true,"p":"海南"},{"name":"四川综合广播·四川之声","url":"https://satellitepull.cnr.cn/live/wxsczhgb/playlist.m3u8","cat":"news","hls":true,"p":"四川"},{"name":"贵州都市广播","url":"https://satellitepull.cnr.cn/live/wx32gzqcgb/playlist.m3u8","cat":"news","hls":true,"p":"贵州"},{"name":"贵州故事广播","url":"https://satellitepull.cnr.cn/live/wx32gzgsgb/playlist.m3u8","cat":"news","hls":true,"p":"贵州"},{"name":"贵州旅游广播","url":"https://satellitepull.cnr.cn/live/wx32gzlygb/playlist.m3u8","cat":"news","hls":true,"p":"贵州"},{"name":"西藏藏语广播","url":"https://satellitepull.cnr.cn/live/wxxzzygb/playlist.m3u8","cat":"news","hls":true,"p":"西藏"},{"name":"西藏都市生活广播","url":"https://satellitepull.cnr.cn/live/wxxzdsshgb/playlist.m3u8","cat":"news","hls":true,"p":"西藏"},{"name":"西藏对外交通广播","url":"https://satellitepull.cnr.cn/live/wxxzdwjtgb/playlist.m3u8","cat":"news","hls":true,"p":"西藏"},{"name":"西藏汉语广播","url":"https://satellitepull.cnr.cn/live/wxxzhygb/playlist.m3u8","cat":"news","hls":true,"p":"西藏"},{"name":"宁夏新闻广播","url":"https://satellitepull.cnr.cn/live/wxnxxwgb/playlist.m3u8","cat":"news","hls":true,"p":"宁夏"},{"name":"新疆交通广播","url":"https://satellitepull.cnr.cn/live/wxxjjtgb/playlist.m3u8","cat":"news","hls":true,"p":"新疆"},{"name":"新疆绿色广播","url":"https://satellitepull.cnr.cn/live/wxxjlsgb/playlist.m3u8","cat":"news","hls":true,"p":"新疆"},{"name":"新疆私家车广播","url":"https://satellitepull.cnr.cn/live/wxxjsjcgb/playlist.m3u8","cat":"news","hls":true,"p":"新疆"},{"name":"运城综合广播","url":"https://live.0359tv.com/lsdream/4TTDb6q/live.m3u8","cat":"news","hls":true,"p":"山西"},{"name":"青海藏语广播","url":"https://satellitepull.cnr.cn/live/wx32qhzygb/playlist.m3u8","cat":"news","hls":true,"p":"青海"},{"name":"贵州交通广播 FM95.2","url":"https://gc6b9g2jvpee.gzstv.com/live/jiaotong.m3u8","cat":"news","hls":true,"p":"贵州","f":"FM 95.2"},{"name":"成都交通文艺广播 FM91.4","url":"https://livecdn.pull.cdbs.com.cn/live/fm914/playlist.m3u8","cat":"news","hls":true,"p":"四川","f":"FM 91.4"},{"name":"成都经济广播 FM105.6","url":"https://livecdn.pull.cdbs.com.cn/live/fm1056/playlist.m3u8","cat":"news","hls":true,"p":"四川","f":"FM 105.6"},{"name":"济宁交通文艺广播 FM104.2","url":"https://srs.jnnews.tv/audio/FM1042/index.m3u8","cat":"news","hls":true,"p":"山东","f":"FM 104.2"},{"name":"济宁综合广播 FM101.8","url":"https://srs.jnnews.tv/audio/FM1018/index.m3u8","cat":"news","hls":true,"p":"山东","f":"FM 101.8"},{"name":"济宁107生活广播","url":"https://srs.jnnews.tv/audio/FM107/index.m3u8","cat":"news","hls":true,"p":"山东","f":"FM 107"},{"name":"泸州新闻综合广播 FM97.0","url":"https://liveaudio.luzhoubs.com/audio/s10001-fm970/index.m3u8","cat":"news","hls":true,"p":"四川","f":"FM 97.0"},{"name":"泸州交通广播 FM104.6","url":"https://liveaudio.luzhoubs.com/audio/s10001-fm1046/index.m3u8","cat":"news","hls":true,"p":"四川","f":"FM 104.6"},{"name":"宝鸡综合广播","url":"https://hplayer1.juyun.tv/camera/138910120.m3u8","cat":"news","hls":true,"p":"陕西"},{"name":"宝鸡交通旅游广播","url":"https://hplayer1.juyun.tv/camera/138914115.m3u8","cat":"news","hls":true,"p":"陕西"},{"name":"宜宾交通广播 FM105.9","url":"https://aliplay.yibinrm.cn/yryb/1059.m3u8?auth_key=1768892243-0-0-0812eab9aad407cc80d55d695c44e219","cat":"news","hls":true,"p":"四川","f":"FM 105.9"},{"name":"宜宾广播 FM107.0","url":"https://aliplay.yibinrm.cn/yryb/1070.m3u8?auth_key=1768892186-0-0-1c2c7e5f52dfdcdeee78f6a25fdcab77","cat":"news","hls":true,"p":"四川","f":"FM 107.0"},{"name":"广州新闻资讯广播 FM96.2","url":"https://rscdn.ajmide.com/r_1087/nglive_1087.m3u8","cat":"news","hls":true,"p":"广东","f":"FM 96.2"},{"name":"广州交通广播 FM106.1","url":"https://rscdn.ajmide.com/r_1089/nglive_1089.m3u8","cat":"news","hls":true,"p":"广东","f":"FM 106.1"},{"name":"东莞综合广播 FM100.8","url":"https://stream.sun0769.com/dgrtv1/mp4tv10/index.m3u8","cat":"news","hls":true,"p":"广东","f":"FM 100.8"},{"name":"东莞交通音乐广播 FM107.5","url":"https://stream.sun0769.com/dgrtv1/mp4tv11/index.m3u8","cat":"news","hls":true,"p":"广东","f":"FM 107.5"},{"name":"清远综合广播 FM88.7","url":"https://vlivestream.qyrb.cn/qyLiveSlow/75.m3u8","cat":"news","hls":true,"p":"广东","f":"FM 88.7"},{"name":"肇庆综合广播 FM92.9","url":"https://zqvlivestream.xjrb.com/zqLiveSlow/211.m3u8","cat":"news","hls":true,"p":"广东","f":"FM 92.9"},{"name":"潮州交通音乐广播 FM91.4","url":"https://iovliveplay.radio.cn/fm/1600000003550h.m3u8","cat":"news","hls":true,"p":"广东","f":"FM 91.4"},{"name":"佛山顺德电台 FM90.1","url":"https://radiopull.radiofoshan.com.cn/live/1400820947_BSID_44_audio.m3u8","cat":"news","hls":true,"p":"广东","f":"FM 90.1"},{"name":"大连体育广播","url":"https://livepull.dlrm.cn/dlrm/86f877fd-e5d0-4823-b11f-c5d2e5575360.m3u8?txSecret=62ed476b071c96afead53417b6fd0f113fac9a2c3988b8ad191b553595a56fb4&txTime=8FB42079","cat":"news","hls":true,"p":"辽宁"},{"name":"大连老友之声","url":"https://livepull.dlrm.cn/dlrm/0f7ecdf4-629d-458a-ab20-bfdb6618cec3.m3u8?txSecret=f211e4ab812934736a9f6f9f5bc16db120c49ee0a75220fed3db295ea1ca8fa5&txTime=8FAFDD5C","cat":"news","hls":true,"p":"辽宁"},{"name":"澄海人民广播电台","url":"https://rscdn.ajmide.com/r_1687/nglive_1687.m3u8","cat":"news","hls":true,"p":"广东"},{"name":"北京顺义区广播 FM92.9","url":"https://livesy.chinamcache.com/live/gb01.m3u8","cat":"news","hls":true,"p":"北京","f":"FM 92.9"},{"name":"贵港综合广播 金曲1019","url":"https://play-a2.quklive.com/live/1763082752100268.m3u8","cat":"news","hls":true,"p":"广西"},{"name":"徐州交通广播","url":"https://stream3.huaihai.tv/aac_gbfm103/playlist.m3u8","cat":"news","hls":true,"p":"江苏"},{"name":"内江交通广播","url":"https://www.scnj.tv/hls_njtv/live/jtgb.m3u8","cat":"news","hls":true,"p":"四川"},{"name":"西安新闻广播 FM95.0","url":"https://stream3.xiancity.cn/1/sd/live.m3u8","cat":"news","hls":true,"p":"陕西","f":"FM 95.0"},{"name":"乌海蒙语综合广播","url":"https://live.wuhainews.org.cn/aac_myzhgb/sd/live.m3u8","cat":"news","hls":true,"p":"内蒙古"},{"name":"江西旅游广播 FM97.4","url":"https://fm-live-pull.jxtvcn.com.cn/live-jxrtv/fm974.m3u8","cat":"news","hls":true,"p":"江西","f":"FM 97.4"},{"name":"江西交通广播 FM105.4","url":"https://fm-live-pull.jxtvcn.com.cn/live-jxrtv/fm1054.m3u8","cat":"news","hls":true,"p":"江西","f":"FM 105.4"},{"name":"江西财经广播 FM99.2","url":"https://fm-live-pull.jxtvcn.com.cn/live-jxrtv/fm992.m3u8","cat":"news","hls":true,"p":"江西","f":"FM 99.2"},{"name":"江苏财经广播 FM95.2","url":"https://lzlive.vojs.cn/caijing/92/live.m3u8","cat":"news","hls":true,"p":"江苏","f":"FM 95.2"},{"name":"浙江民生资讯广播 FM99.6","url":"https://ali-m-l.cztv.com/channels/lantian/fm996/128k.m3u8","cat":"news","hls":true,"p":"浙江","f":"FM 99.6"},{"name":"鄂尔多斯文体交通广播 FM100.8","url":"https://live.nxw.org.cn/lsdream/H2qFv3M/4096/live.m3u8","cat":"news","hls":true,"p":"内蒙古","f":"FM 100.8"},{"name":"吉林旅游广播 FM103.3","url":"https://live-jlr.jlntv.cn//live/fm1033.m3u8","cat":"news","hls":true,"p":"吉林","f":"FM 103.3"},{"name":"云南民族广播","url":"https://gbw.ynradio.cn/radio/mzgb.stream/playlist.m3u8","cat":"news","hls":true,"p":"云南"},{"name":"安顺综合广播 FM105.9","url":"https://player4.juyun.tv/camera/137321118.m3u8","cat":"news","hls":true,"p":"贵州","f":"FM 105.9"},{"name":"亳州综合广播","url":"https://zbbf2.ahbztv.com/live/41a.m3u8","cat":"news","hls":true,"p":"安徽"},{"name":"亳州交通音乐广播 FM107.2","url":"https://zbbf2.ahbztv.com/live/41c.m3u8","cat":"news","hls":true,"p":"安徽","f":"FM 107.2"},{"name":"苏州新闻综合广播 FM91.1","url":"https://live-auth.51kandianshi.com/szgd/fm911.m3u8","cat":"news","hls":true,"p":"江苏","f":"FM 91.1"},{"name":"苏州汽车广播 FM102.8","url":"https://live-auth.51kandianshi.com/szgd/fm1028.m3u8","cat":"news","hls":true,"p":"江苏","f":"FM 102.8"},{"name":"苏州交通广播 FM104.8","url":"https://live-auth.51kandianshi.com/szgd/fm1048.m3u8","cat":"news","hls":true,"p":"江苏","f":"FM 104.8"}];
+/* =========================================================
+   HellYell 电台 · 点选即播
+   数据：station.json（中文音乐 / 国际音乐 / 新闻综合）
+   ========================================================= */
+
+/* ============ 常量 ============ */
+const CATS={
+  chinese:{name:'中文音乐台',short:'中文音乐',color:'#bf3b2b'},
+  foreign:{name:'国际音乐台',short:'国际音乐',color:'#1f6f6b'},
+  news:{name:'新闻综合台',short:'新闻综合',color:'#2f4a72'}
+};
+const ORDER=['chinese','foreign','news'];
+const SRC='station.json';
+const FEATURED=['CNR-1 中国之声','CNR-3 音乐之声','北京音乐广播','上海动感101','BBC RADIO 3 🚀','FUNKY RADIO'];
+
+const ICONS={
+  radio:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M7 8 17 3"/><circle cx="8.5" cy="14" r="2.4"/><path d="M13.5 12h5M13.5 15.5h3.5"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>',
+  heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M20.4 5.9a5 5 0 0 0-7.1 0L12 7.2l-1.3-1.3a5 5 0 1 0-7.1 7.1L12 21l8.4-8a5 5 0 0 0 0-7.1Z"/></svg>',
+  heartFill:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.4 5.9a5 5 0 0 0-7.1 0L12 7.2l-1.3-1.3a5 5 0 1 0-7.1 7.1L12 21l8.4-8a5 5 0 0 0 0-7.1Z"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  theme:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 5.3v13.4c0 1.04 1.14 1.68 2.03 1.13l8.95-6.05c.83-.56.83-1.8 0-2.36L8.63 4.17C7.74 3.62 6.6 4.26 6.6 5.3Z"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.7" y="4.7" width="4.4" height="14.6" rx="1.6"/><rect x="12.9" y="4.7" width="4.4" height="14.6" rx="1.6"/></svg>',
+  shuffle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3.5h4.5V8"/><path d="M3.5 20.5 21 3.5"/><path d="M20.5 16v4.5H16"/><path d="m14.5 14.5 6 6"/><path d="m3.5 4 5 5"/></svg>',
+  volume:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 6v12L7.5 14.5H4Z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></svg>',
+  queue:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6.5h11M4 12h11M4 17.5h7"/><path d="M18 10v7.5"/><circle cx="16" cy="18.5" r="2.2"/></svg>',
+  grid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>',
+  list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M8 6.5h12M8 12h12M8 17.5h12"/><circle cx="4" cy="6.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="4" cy="17.5" r="1.2" fill="currentColor" stroke="none"/></svg>',
+  close:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>'
+};
+
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const store={
+  get(k,d){try{const v=localStorage.getItem('hyradio:'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem('hyradio:'+k,JSON.stringify(v))}catch(e){}}
+};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hash=s=>{let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h};
+
+const state={
+  raw:[], all:[], keyword:'', group:'all', favOnly:false,
+  favs:store.get('favs',[]), plays:store.get('plays',{}), recent:store.get('recent',[]),
+  now:null, playing:false, buffering:false, limit:60,
+  sleepUntil:store.get('sleep',0), theme:store.get('theme','auto'), volume:store.get('vol',0.8),
+  dialP:0.18, previewKey:null, edit:null,
+  versions:[], manage:false
+};
+const VER_DEFAULT=[{icon:'📻',label:'简洁',href:'./1.html'},{icon:'💽',label:'黑胶',href:'./2.html'},{icon:'🎧',label:'卡带',href:'./3.html'}];
+function normalizeVersions(v){
+  const arr=Array.isArray(v)?v:[];
+  const out=arr.map(x=>({icon:String((x&&x.icon)||''),label:cleanName((x&&(x.label||x.name))||''),href:String((x&&(x.href||x.link))||'')})).filter(x=>x.href&&x.label);
+  return out.length?out:JSON.parse(JSON.stringify(VER_DEFAULT));
+}
+function parseVer(t){
+  t=String(t||'').trim();
+  const m=t.match(/^([^\u4e00-\u9fa5A-Za-z0-9]+)\s*([\s\S]*)$/);
+  if(m) return {icon:m[1].replace(/\s+/g,''),label:m[2].trim()};
+  return {icon:'',label:t};
+}
+const audio=$('#audio');
+
+/* ============ 数据 ============ */
+function cleanName(n){return String(n||'').replace(/\s+/g,' ').trim();}
+function freqOf(n){
+  const s=String(n);
+  let m=s.match(/(FM|AM)\s*([0-9]{2,3}(?:\.[0-9])?)/i);
+  if(m) return m[1].toUpperCase()+' '+m[2];
+  m=s.match(/([0-9]{2,3}\.[0-9])\s*(?:FM|MHZ)/i);
+  return m?'FM '+m[1]:'';
+}
+function build(){
+  state.all=state.raw.map((it,i)=>{
+    const name=cleanName(it.name), url=String(it.url||'');
+    return {
+      key:'h'+hash(url)+'_'+i, idx:i, gid:CATS[it.cat]?it.cat:'news', name, url,
+      hls:!!it.hls || /\.m3u8(\?|$)/i.test(url),
+      freq:it.f||freqOf(name), prov:it.p||'',
+      rec:!!it.rec||it.tag==='推荐', tag:it.tag&&it.tag!=='推荐'?it.tag:'',
+      http:/^http:/i.test(url)
+    };
+  }).filter(it=>it.name&&it.url);
+  const lc=$('#libTitleCount'); if(lc) lc.textContent=state.all.length+' 个台';
+  $('#totalLabel')&&($('#totalLabel').textContent=state.all.length);
+}
+const byKey=k=>state.all.find(x=>x.key===k);
+const isFav=k=>state.favs.indexOf(k)>-1;
+const discLabel=it=>{
+  const n=(it&&it.name||'H').replace(/[^\u4e00-\u9fa5A-Za-z0-9]/g,'');
+  return (n.slice(0,2)||'HY').toUpperCase();
+};
+
+async function loadData(){
+  let list=null, ver=null;
+  try{
+    const r=await fetch(SRC,{cache:'no-store'});
+    if(r.ok){
+      const d=await r.json();
+      if(Array.isArray(d)) list=d;
+      else if(d&&typeof d==='object'){ list=d.stations; ver=d.versions||null; }
+    }
+  }catch(e){}
+  if(!Array.isArray(list)||!list.length) list=JSON.parse(JSON.stringify(SNAPSHOT));
+  state.raw=JSON.parse(JSON.stringify(list));
+  state.versions=normalizeVersions(ver);
+  baseStr=sig();
+  /* 上次未发布的草稿优先恢复 */
+  const dr=store.get('draft',null);
+  const draft=dr?(Array.isArray(dr)?{stations:dr,versions:state.versions}:dr):null;
+  if(draft&&Array.isArray(draft.stations)&&draft.stations.length){
+    const dv=normalizeVersions(draft.versions);
+    if(JSON.stringify(draft.stations)!==JSON.stringify(state.raw)||JSON.stringify(dv)!==JSON.stringify(state.versions)){
+      state.raw=draft.stations; state.versions=dv;
+      setTimeout(()=>toast('已恢复上次未发布的修改'),600);
+    }
+  }
+  build();
+  renderAll();
+  if(token) verifyToken(true);
+}
+
+/* ============ 筛选 ============ */
+function groupsCount(gid){return gid==='all'?state.all.length:state.all.filter(x=>x.gid===gid).length;}
+function filtered(){
+  const kw=state.keyword.trim().toLowerCase();
+  return state.all.filter(it=>{
+    if(state.favOnly && !isFav(it.key)) return false;
+    if(state.group!=='all' && it.gid!==state.group) return false;
+    if(!kw) return true;
+    const hay=(it.name+' '+CATS[it.gid].name+' '+(it.freq||'')+' '+(it.prov||'')+' '+(it.tag||'')).toLowerCase();
+    return hay.indexOf(kw)>-1;
+  });
+}
+function metaText(it){
+  const parts=[];
+  if(it.freq) parts.push(it.freq);
+  if(it.prov) parts.push(it.prov);
+  return parts.join(' · ');
+}
+/* 只保留一级分类：中文音乐 / 国际音乐 / 新闻综合 */
+function metaFull(it){
+  const c=CATS[it.gid]?CATS[it.gid].short:'';
+  const m=metaText(it);
+  return m?(m+' · '+c):c;
+}
+
+/* ============ 渲染：筛选条 ============ */
+function renderChips(){
+  const chips=[{id:'all',label:'全部',n:groupsCount('all')}].concat(ORDER.map(g=>({id:g,label:CATS[g].short,n:groupsCount(g)})));
+  let html=chips.map(c=>`<button class="chip${state.group===c.id&&!state.favOnly?' on':''}" data-group="${c.id}">${esc(c.label)}<b>${c.n}</b></button>`).join('');
+  html+=`<button class="chip heart${state.favOnly?' on':''}" data-fav="1">收藏<b>${state.favs.length}</b></button>`;
+  $('#chips').innerHTML=html;
+  applyIcons($('#chips'));
+  updateChipsFade();
+  const fc=$('#favCount'); if(fc) fc.textContent=state.favs.length;
+}
+
+/* ============ 渲染：列表 ============ */
+function badgeHtml(it){
+  let h='';
+  if(it.rec) h+='<span class="badge rec">推荐</span>';
+  else if(it.tag){
+    const cls=it.tag==='新增'||it.tag==='new'?'badge live':'badge';
+    h+=`<span class="${cls}">${esc(it.tag)}</span>`;
+  }
+  return h;
+}
+function renderList(){
+  const items=filtered();
+  const host=$('#stations');
+  const shown=items.slice(0,state.limit);
+  const more=items.length-shown.length;
+  if(!items.length){
+    host.innerHTML=(state.favOnly&&!state.favs.length)
+      ? `<div class="empty"><b>还没有收藏电台</b>点任一电台右侧的心形收藏，之后会集中出现在这里。</div>`
+      : `<div class="empty"><b>没有找到匹配的电台</b>换个关键词或分类试试，也可以点「全部」回到总目录。</div>`;
+    return;
+  }
+  host.innerHTML=`<div class="list">${shown.map((it,i)=>`
+    <div class="row${isNow(it.key)&&state.playing?' on':''}" data-play="${it.key}" role="button" tabindex="0">
+      <span class="row-no">${String(i+1).padStart(2,'0')}</span>
+      <span class="row-main"><span class="row-name">${esc(it.name)}</span></span>
+      <span class="row-badges">${badgeHtml(it)}</span>
+      <span class="st-fav${isFav(it.key)?' on':''}" data-fav="${it.key}" role="button" aria-label="收藏" title="收藏">${isFav(it.key)?ICONS.heartFill:ICONS.heart}</span>
+      <span class="row-play">${ICONS.play}</span>
+    </div>`).join('')}</div>`+(more>0?`<div class="more-wrap"><button class="more-btn" id="moreBtn">加载更多 · 还有 ${more} 个</button></div>`:'');
+}
+
+/* ============ 渲染：版本入口 ============ */
+function renderVersions(){
+  const host=$('#verLinks'); if(!host) return;
+  host.innerHTML=state.versions.map(v=>`<a class="ver-link" href="${esc(v.href)}" title="切换到${esc(v.label)}版">${v.icon?'<b>'+esc(v.icon)+'</b>':''}${esc(v.label)}</a>`).join('');
+}
+
+/* ============ 渲染：管理模式（四个清单） ============ */
+function renderManage(){
+  const host=$('#stations');
+  const sec=(g,label)=>{
+    const rows=state.raw.map((it,i)=>({it,i})).filter(x=>((x.it.cat||'news')===g));
+    return `<section class="mgr-sec">
+      <div class="mgr-hd"><span class="mgr-t">${esc(label)}</span><b>${rows.length}</b>
+      <button class="mgr-add" type="button" data-add="${g}">＋ 添加</button></div>
+      ${rows.map(({it,i})=>`<div class="mgr-row" draggable="true" data-row="${i}" data-cat="${g}" title="按住可拖动排序">
+        <span class="mgr-grip" aria-hidden="true">⋮⋮</span>
+        <input class="mgr-name" data-idx="${i}" value="${esc(it.name||'')}" placeholder="电台名称" spellcheck="false" autocomplete="off">
+        <input class="mgr-tag" data-idx="${i}" value="${esc(it.tag&&it.tag!=='推荐'?it.tag:(it.rec?'推荐':''))}" placeholder="标签" spellcheck="false" autocomplete="off">
+        <button class="mgr-del" type="button" data-del="${i}" title="删除这一行">✕</button>
+        <input class="mgr-url" data-idx="${i}" value="${esc(it.url||'')}" placeholder="播放地址 https://…" spellcheck="false" autocomplete="off">
+      </div>`).join('')||'<div class="mgr-empty">这一栏还没有电台，点上方「＋ 添加」</div>'}
+    </section>`;
+  };
+  host.innerHTML=`<div class="mgr">
+    ${sec('chinese','中文音乐')}
+    ${sec('foreign','国际音乐')}
+    ${sec('news','新闻综合')}
+    <section class="mgr-sec">
+      <div class="mgr-hd"><span class="mgr-t">版本入口</span><b>${state.versions.length}</b>
+      <button class="mgr-add" type="button" data-add="versions">＋ 添加</button></div>
+      ${state.versions.map((v,i)=>`<div class="mgr-row vrow">
+        <input class="mgr-vtext" data-vidx="${i}" value="${esc((v.icon?v.icon+' ':'')+(v.label||''))}" placeholder="📻 简洁" spellcheck="false" autocomplete="off">
+        <input class="mgr-vhref" data-vidx="${i}" value="${esc(v.href||'')}" placeholder="./1.html" spellcheck="false" autocomplete="off">
+        <button class="mgr-del" type="button" data-vdel="${i}" title="删除这一行">✕</button>
+      </div>`).join('')||'<div class="mgr-empty">还没有版本入口</div>'}
+    </section>
+    <p class="mgr-tip">名称、标签、地址改完即时存为草稿，点底部「发布」才写入 GitHub；「撤销」回到线上版本。标签可填「推荐」「新增」或任意文字，留空即无标签，会显示在电台名右侧。</p>
+  </div>`;
+}
+function isNow(key){return state.now&&state.now.key===key;}
+
+/* ============ 渲染：LCD ============ */
+function renderLCD(preview){
+  const key=preview?state.previewKey:(state.now?state.now.key:null);
+  const it=key?byKey(key):null;
+  const idx=it?state.all.indexOf(it)+1:0;
+  const num=$('#lcdNum'); if(num) num.textContent=idx?String(idx).padStart(3,'0'):'000';
+  if(!it){
+    $('#lcdName').textContent=preview?'松手播放':'选个电台开始听';
+    $('#lcdMeta').textContent='共 '+state.all.length+' 个台';
+  }else{
+    $('#lcdName').textContent=preview?'松手播放 · '+it.name:it.name;
+    $('#lcdMeta').textContent=(CATS[it.gid]?CATS[it.gid].short:'');
+  }
+  const led=$('#lcdLed');
+  if(led){
+    led.classList.remove('on','buf');
+    if(state.playing&&state.buffering) led.classList.add('buf');
+    else if(state.playing) led.classList.add('on');
+  }
+  const lpi=$('#deckPlayIco');
+  if(lpi) lpi.innerHTML=state.playing?ICONS.pause:ICONS.play;
+  const lpb=$('#deckPlay');
+  if(lpb){
+    const label=state.playing?'暂停':'播放';
+    lpb.setAttribute('aria-label',label);
+    lpb.dataset.tip=label;
+    lpb.classList.toggle('on',!!state.playing);
+  }
+  $('#lcdBars').classList.toggle('on',!!state.playing);
+  $('#lcd').classList.toggle('live',!!state.playing);
+  $('#radioPanel').classList.toggle('live',!!state.playing&&!state.buffering);
+  const fb=$('#favBtn');
+  if(fb){
+    const on=!!(it&&isFav(it.key));
+    fb.classList.toggle('on',on);
+    const fi=$('#favIco'); if(fi) fi.innerHTML=on?ICONS.heartFill:ICONS.heart;
+  }
+}
+
+/* ============ 音量条 ============ */
+function renderVolume(){
+  const pct=Math.round(state.volume*100);
+  const r=$('#volRange');
+  if(r){
+    if(Number(r.value)!==pct) r.value=String(pct);
+    r.style.setProperty('--p',pct+'%');
+    r.setAttribute('aria-valuetext',pct+'%');
+  }
+  const vv=$('#volVal'); if(vv) vv.textContent=pct+'%';
+}
+function applyVolume(){
+  audio.volume=state.volume;
+  renderVolume();
+}
+function setVolume(v){
+  state.volume=Math.min(1,Math.max(0,v));
+  store.set('vol',state.volume);
+  applyVolume();
+}
+
+/* ============ 调台杂音（换台缓冲时的“嘶——”声） ============ */
+let actx=null, noiseSrc=null, noiseGain=null;
+function audioCtxSafe(){
+  if(!actx){
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC) return null;
+    try{ actx=new AC(); }catch(e){ return null; }
+  }
+  if(actx.state==='suspended'){ try{actx.resume()}catch(e){} }
+  return actx;
+}
+function ensureNoiseChain(){
+  const c=audioCtxSafe(); if(!c) return null;
+  if(noiseSrc) return c;
+  const len=Math.floor(c.sampleRate*2);
+  const buf=c.createBuffer(1,len,c.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
+  noiseSrc=c.createBufferSource();
+  noiseSrc.buffer=buf; noiseSrc.loop=true;
+  const bp=c.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=1700; bp.Q.value=0.55;
+  const hp=c.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=420;
+  noiseGain=c.createGain(); noiseGain.gain.value=0;
+  noiseSrc.connect(bp); bp.connect(hp); hp.connect(noiseGain); noiseGain.connect(c.destination);
+  try{ noiseSrc.start(); }catch(e){}
+  return c;
+}
+function startStatic(){
+  const c=ensureNoiseChain(); if(!c||!noiseGain) return;
+  const t=c.currentTime, g=noiseGain.gain;
+  g.cancelScheduledValues(t);
+  g.setValueAtTime(Math.max(g.value,0.0001),t);
+  g.linearRampToValueAtTime(Math.max(0.0001,0.09*state.volume),t+0.15);
+}
+function stopStatic(fade){
+  if(!actx||!noiseGain) return;
+  const t=actx.currentTime, g=noiseGain.gain;
+  g.cancelScheduledValues(t);
+  g.setValueAtTime(g.value,t);
+  g.linearRampToValueAtTime(0.0001,t+(fade||0.2));
+}
+
+/* ============ 播放 ============ */
+let toastTimer=null;
+function toast(msg){
+  const t=$('#toast'); t.textContent=msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('on'),2200);
+}
+let hlsInst=null, pendingUnlock=false, errStreak=0;
+let hlsLoading=null;
+function ensureHls(){
+  if(window.Hls) return Promise.resolve(window.Hls);
+  if(!hlsLoading){
+    hlsLoading=new Promise(res=>{
+      const sc=document.createElement('script');
+      sc.src='https://fastly.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js';
+      sc.async=true;
+      sc.onload=()=>res(window.Hls||null);
+      sc.onerror=()=>res(null);
+      document.head.appendChild(sc);
+    });
+  }
+  return hlsLoading;
+}
+function destroyHls(){ if(hlsInst){ try{hlsInst.destroy()}catch(e){} hlsInst=null; } }
+const nativeHls=()=>!!audio.canPlayType('application/vnd.apple.mpegurl');
+function resolveUrl(u){
+  return (location.protocol==='https:'&&/^http:\/\//i.test(u))?u.replace(/^http:/i,'https:'):u;
+}
+function onPlayRejected(err){
+  if(!err) return;
+  if(err.name==='NotAllowedError'){
+    if(pendingUnlock) return;
+    pendingUnlock=true;
+    const resume=()=>{
+      pendingUnlock=false;
+      document.removeEventListener('pointerdown',resume,true);
+      audio.play().catch(()=>{});
+    };
+    document.addEventListener('pointerdown',resume,{capture:true,once:true});
+    setTimeout(()=>{ if(pendingUnlock){pendingUnlock=false;document.removeEventListener('pointerdown',resume,true);} },15000);
+  }
+}
+function startAudio(it){
+  const url=resolveUrl(it.url);
+  destroyHls();
+  if(it.hls&&window.Hls&&window.Hls.isSupported()){
+    hlsInst=new window.Hls({enableWorker:true,backBufferLength:30,maxBufferLength:30});
+    hlsInst.on(window.Hls.Events.MANIFEST_PARSED,()=>{ audio.play().catch(onPlayRejected); });
+    hlsInst.on(window.Hls.Events.ERROR,(evt,data)=>{
+      if(!data||!data.fatal) return;
+      if(data.type===window.Hls.ErrorTypes.MEDIA_ERROR){
+        try{hlsInst.recoverMediaError();return}catch(e){}
+      }
+      onSignalLost();
+    });
+    hlsInst.loadSource(url);
+    hlsInst.attachMedia(audio);
+    audio.play().catch(onPlayRejected);
+    return;
+  }
+  audio.src=url;
+  try{audio.load()}catch(e){}
+  audio.play().catch(onPlayRejected);
+}
+function onSignalLost(){
+  if(!state.now) return;
+  errStreak++;
+  if(errStreak>=3){ errStreak=0; state.playing=false; renderAll(); toast('连续几个台都打不开，检查网络后再试'); return; }
+  const name=state.now.name;
+  toast('「'+name+'」打不开，自动换下一台');
+  setTimeout(()=>{ if(state.now&&state.now.name===name) step(1); },800);
+}
+function bumpPlay(key){
+  state.plays[key]=(state.plays[key]||0)+1; store.set('plays',state.plays);
+}
+function playItem(key){
+  const it=typeof key==='string'?byKey(key):key;
+  if(!it) return;
+  if(state.now&&state.now.key===it.key){
+    if(audio.paused){ audio.play().catch(onPlayRejected); }
+    else { audio.pause(); }
+    return;
+  }
+  state.now={key:it.key,gid:it.gid,name:it.name,url:it.url,hls:it.hls};
+  state.playing=true;
+  state.buffering=true;
+  startStatic();
+  errStreak=0;
+  state.dialP=dialPFor(it);
+  $('#needle').style.left=(state.dialP*100)+'%';
+  startAudio(it);
+  bumpPlay(it.key);
+  store.set('last',{key:it.key});
+  renderAll();
+  document.title=(it.name||'电台')+' · HellYell 电台';
+}
+function togglePlay(){
+  if(!state.now){
+    const p=filtered(); if(p.length) playItem(p[0].key);
+    return;
+  }
+  if(audio.paused){
+    state.playing=true; state.buffering=true; startStatic(); renderLCD();
+    audio.play().catch(onPlayRejected);
+  }
+  else audio.pause();
+}
+function step(dir){
+  const p=filtered().length?filtered():state.all;
+  if(!p.length) return;
+  const cur=state.now?p.findIndex(x=>x.key===state.now.key):-1;
+  const next=(cur+dir+p.length)%p.length;
+  playItem(p[next].key);
+}
+function randomPlay(){
+  const p=filtered().length?filtered():state.all;
+  if(!p.length) return;
+  playItem(p[Math.floor(Math.random()*p.length)].key);
+  toast('随便听听：'+(state.now?state.now.name:''));
+}
+
+/* ============ 刻度盘 ============ */
+function dialPFor(it){
+  if(!it) return 0.18;
+  const p=filtered().length?filtered():state.all;
+  const i=p.findIndex(x=>x.key===it.key);
+  if(i<0) return 0.18;
+  return Math.min(.965,Math.max(.04,((i+.5)/p.length)*.88+.06));
+}
+/* 刻度盘高度 = LCD 屏高度（任何宽度都保持等高） */
+function syncDialHeight(){
+  const lcd=$('#lcd'), radio=$('#radioPanel'); if(!lcd||!radio) return;
+  const h=Math.round(lcd.getBoundingClientRect().height);
+  if(h>0) radio.style.setProperty('--dialh',h+'px');
+}
+let chipsDragged=false;
+function updateChipsFade(){
+  const c=$('#chips'),w=$('#chipsWrap'); if(!c||!w) return;
+  const max=c.scrollWidth-c.clientWidth;
+  const rest=max-c.scrollLeft;
+  /* 只要内容超宽就一直显示箭头，滚到底后箭头变「‹」点一下回到开头 */
+  w.classList.toggle('more',max>2);
+  const n=$('#chipsNav');
+  if(n) n.textContent=(max>2&&c.scrollLeft>=max-4)?'‹':'›';
+}
+function buildTicks(){
+  const w=($('#dial')||{}).clientWidth||520;
+  const K=w<300?8:(w<420?12:16);   /* 每个频率格的细分刻度数：窄屏少一些，避免糊成一条 */
+  const total=K*5;
+  let html='';
+  for(let i=0;i<=total;i++){
+    const major=i%K===0, mid=i%(K/2)===0;
+    html+=`<i class="tick ${major?'major':mid?'mid':(i%2?'small':'min')}"></i>`;
+  }
+  $('#ticks').innerHTML=html;
+}
+let dialDragging=false;
+function dialSeek(clientX){
+  const r=$('#dial').getBoundingClientRect();
+  const p=Math.min(1,Math.max(0,((clientX-r.left-14)/(r.width-28))*.92+.04));
+  const pool=filtered().length?filtered():state.all;
+  if(!pool.length) return;
+  const idx=Math.min(pool.length-1,Math.max(0,Math.round((p-.06)/.88*pool.length)));
+  const it=pool[idx]; if(!it) return;
+  state.previewKey=it.key;
+  state.dialP=p;
+  $('#needle').style.left=(p*100)+'%';
+  renderLCD(true);
+}
+function dialCommit(){
+  const key=state.previewKey;
+  state.previewKey=null; dialDragging=false;
+  if(key) playItem(key);
+  else renderLCD();
+}
+
+/* ============ 播放列表滚动 ============ */
+function scrollPanelTop(){
+  const el=$('.panel-list');
+  if(el) el.scrollTop=0;
+}
+
+/* ============ 收藏 ============ */
+function toggleFav(key){
+  if(!key) return;
+  const i=state.favs.indexOf(key);
+  if(i>-1){ state.favs.splice(i,1); toast('已取消收藏'); }
+  else { state.favs.push(key); toast('已收入收藏'); }
+  store.set('favs',state.favs);
+  renderAll();
+}
+function favCurrent(){
+  if(!state.now){ toast('先点一个电台开始听'); return; }
+  toggleFav(state.now.key);
+}
+
+/* ============ 主题 / 睡眠 / 图标 ============ */
+function autoTheme(){const h=new Date().getHours();return (h>=7&&h<18)?'light':'dark';}
+function applyTheme(){
+  const t=state.theme==='auto'?autoTheme():state.theme;
+  document.documentElement.setAttribute('data-theme',t);
+  const b=$('#themeBtn');
+  if(b){
+    const label=state.theme==='auto'?'主题·自动':(state.theme==='light'?'主题·浅色':'主题·深色');
+    b.dataset.tip=label; b.setAttribute('aria-label',label);
+  }
+}
+function renderSleep(){
+  const left=state.sleepUntil-Date.now();
+  const b=$('#sleepBtn'); if(!b) return;
+  if(left>0){
+    const m=Math.floor(left/60000), s=Math.floor(left%60000/1000);
+    b.classList.add('on');
+    b.dataset.tip='定时 '+m+':'+String(s).padStart(2,'0');
+  }else{
+    b.classList.remove('on');
+    b.dataset.tip='定时';
+  }
+}
+function applyIcons(root=document){
+  $$('[data-icon]',root).forEach(el=>{const k=el.getAttribute('data-icon'); if(ICONS[k]) el.innerHTML=ICONS[k];});
+}
+function renderPanel(){
+  if(isAdmin()&&state.manage) renderManage(); else renderList();
+  requestAnimationFrame(syncScrollbar);
+}
+/* 自绘滚动条：与木纹/金色机身同色系，跟随列表滚动 */
+function syncScrollbar(){
+  const list=$('#stations'), rail=$('#sbRail'), thumb=$('#sbThumb');
+  if(!list||!rail||!thumb) return;
+  const sh=list.scrollHeight, ch=list.clientHeight;
+  if(sh<=ch+4){rail.style.opacity='0';rail.style.height='0px';return;}
+  const h=Math.max(40,ch-14);
+  rail.style.top=(list.offsetTop+7)+'px';
+  rail.style.height=h+'px';
+  rail.style.opacity='1';
+  const th=Math.max(28,Math.round(h*ch/sh));
+  thumb.style.height=th+'px';
+  const ratio=(sh-ch)?Math.min(1,Math.max(0,list.scrollTop/(sh-ch))):0;
+  thumb.style.transform='translateY('+Math.round(ratio*(h-th))+'px)';
+}
+function renderAll(){
+  renderChips(); renderVersions();
+  renderPanel();
+  renderLCD(); renderVolume();
+  applyIcons();
+  document.body.classList.toggle('manage',!!(isAdmin()&&state.manage));
+}
+
+/* ============ 事件 ============ */
+function bind(){
+  const st=$('#stations');
+  if(st){
+    let stTimer=0;
+    st.addEventListener('scroll',()=>{
+      syncScrollbar();
+      st.classList.add('scrolling');
+      document.querySelector('.panel').classList.add('scrolling');
+      clearTimeout(stTimer);
+      stTimer=setTimeout(()=>{document.querySelector('.panel').classList.remove('scrolling');},700);
+    },{passive:true});
+  }
+  let rsT=0;
+  syncDialHeight();
+  if(window.ResizeObserver){ try{ new ResizeObserver(()=>syncDialHeight()).observe($('#lcd')); }catch(e){} }
+  const chipsEl=$('#chips');
+  if(chipsEl) chipsEl.addEventListener('scroll',updateChipsFade,{passive:true});
+
+  /* 分类行：右侧箭头翻页（到头变 ‹ 回到开头） */
+  const chipsNav=$('#chipsNav');
+  if(chipsNav&&chipsEl) chipsNav.addEventListener('click',()=>{
+    const max=chipsEl.scrollWidth-chipsEl.clientWidth;
+    if(chipsEl.scrollLeft>=max-4) chipsEl.scrollTo({left:0,behavior:'smooth'});
+    else chipsEl.scrollBy({left:Math.max(120,Math.round(chipsEl.clientWidth*.6)),behavior:'smooth'});
+  });
+
+  /* 分类行：鼠标按住左右拖也能滑（触屏用原生滑动） */
+  if(chipsEl){
+    let cd=null;
+    chipsEl.addEventListener('pointerdown',e=>{
+      if(e.pointerType!=='mouse'||e.button!==0) return;
+      cd={x:e.clientX,left:chipsEl.scrollLeft,moved:false};
+    });
+    chipsEl.addEventListener('pointermove',e=>{
+      if(!cd) return;
+      const dx=e.clientX-cd.x;
+      if(Math.abs(dx)>3){cd.moved=true;chipsEl.scrollLeft=cd.left-dx;}
+    });
+    chipsEl.addEventListener('pointerup',()=>{ if(cd&&cd.moved){chipsDragged=true; setTimeout(()=>{chipsDragged=false;},0);} cd=null; });
+    chipsEl.addEventListener('pointercancel',()=>{cd=null;});
+  }
+  window.addEventListener('resize',()=>{
+    syncScrollbar(); updateChipsFade();
+    clearTimeout(rsT); rsT=setTimeout(buildTicks,180);
+  });
+  $('#q').addEventListener('input',e=>{state.keyword=e.target.value;state.limit=60;scrollPanelTop();if(!(isAdmin()&&state.manage))renderList();});
+
+  $('#chips').addEventListener('click',e=>{
+    if(chipsDragged){chipsDragged=false;e.preventDefault();return;}
+    const f=e.target.closest('[data-fav]');
+    if(f){state.favOnly=!state.favOnly;state.limit=48;renderChips();renderList();return;}
+    const g=e.target.closest('[data-group]');
+    if(g){state.group=g.dataset.group;state.favOnly=false;state.limit=48;renderChips();renderList();}
+  });
+
+  $('#stations').addEventListener('input',e=>{
+    const t=e.target;
+    if(t.classList.contains('mgr-name')||t.classList.contains('mgr-url')||t.classList.contains('mgr-tag')){
+      const it=state.raw[Number(t.dataset.idx)]; if(!it) return;
+      if(t.classList.contains('mgr-name')) it.name=t.value;
+      else if(t.classList.contains('mgr-tag')){
+        const v=t.value.trim();
+        if(!v){ delete it.tag; delete it.rec; }
+        else if(v==='推荐'){ it.tag='推荐'; it.rec=true; }
+        else { it.tag=v; delete it.rec; }
+      }
+      else {it.url=t.value.trim(); it.hls=/\.m3u8(\?|$)/i.test(it.url);}
+      touchDraft();
+    }else if(t.classList.contains('mgr-vtext')||t.classList.contains('mgr-vhref')){
+      const v=state.versions[Number(t.dataset.vidx)]; if(!v) return;
+      if(t.classList.contains('mgr-vtext')){const pv=parseVer(t.value);v.icon=pv.icon;v.label=pv.label;}
+      else v.href=t.value.trim();
+      renderVersions(); touchDraft();
+    }
+  });
+
+  $('#stations').addEventListener('keydown',e=>{
+    if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.play){
+      e.preventDefault(); playItem(e.target.dataset.play);
+    }
+  });
+
+  /* 管理清单：按住行拖动排序（同分类内） */
+  (()=>{
+    const box=$('#stations'); if(!box) return;
+    let from=-1, cat='';
+    const clear=()=>box.querySelectorAll('.dragging,.drop-before,.drop-after').forEach(el=>el.classList.remove('dragging','drop-before','drop-after'));
+    box.addEventListener('pointerdown',e=>{
+      const row=e.target.closest('.mgr-row[data-row]'); if(!row) return;
+      row.draggable=!e.target.closest('input,textarea,select');
+    });
+    const restore=e=>{const row=e.target&&e.target.closest?e.target.closest('.mgr-row[data-row]'):null; if(row) row.draggable=true;};
+    box.addEventListener('pointerup',restore);
+    box.addEventListener('dragstart',e=>{
+      const row=e.target.closest?e.target.closest('.mgr-row[data-row]'):null; if(!row) return;
+      from=Number(row.dataset.row); cat=row.dataset.cat;
+      if(e.dataTransfer){e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain','row');}catch(_){}}
+      row.classList.add('dragging');
+    });
+    box.addEventListener('dragover',e=>{
+      if(from<0) return;
+      const row=e.target.closest?e.target.closest('.mgr-row[data-row]'):null;
+      if(!row||row.dataset.cat!==cat) return;
+      e.preventDefault();
+      if(e.dataTransfer) e.dataTransfer.dropEffect='move';
+      box.querySelectorAll('.drop-before,.drop-after').forEach(el=>el.classList.remove('drop-before','drop-after'));
+      const r=row.getBoundingClientRect();
+      row.classList.add(e.clientY<r.top+r.height/2?'drop-before':'drop-after');
+    });
+    box.addEventListener('drop',e=>{
+      const row=e.target.closest?e.target.closest('.mgr-row[data-row]'):null;
+      if(from<0||!row||row.dataset.cat!==cat) return;
+      e.preventDefault();
+      const r=row.getBoundingClientRect(), after=e.clientY>=r.top+r.height/2;
+      const to=Number(row.dataset.row); const f=from;
+      from=-1; clear();
+      moveRaw(f,to,after);
+    });
+    box.addEventListener('dragend',()=>{from=-1;clear();box.querySelectorAll('.mgr-row[data-row]').forEach(el=>el.draggable=true);});
+  })();
+
+  $('#stations').addEventListener('click',e=>{
+    if(e.target.closest('#moreBtn')){state.limit+=48;renderList();return;}
+    /* 管理清单：加行 / 删行 */
+    const add=e.target.closest('[data-add]');
+    if(add){e.preventDefault();e.stopPropagation();manageAdd(add.dataset.add);return;}
+    const del=e.target.closest('[data-del]');
+    if(del){e.preventDefault();e.stopPropagation();manageDel(Number(del.dataset.del));return;}
+    const vdel=e.target.closest('[data-vdel]');
+    if(vdel){e.preventDefault();e.stopPropagation();manageDelVer(Number(vdel.dataset.vdel));return;}
+    const fv=e.target.closest('[data-fav]');
+    if(fv){e.stopPropagation();e.preventDefault();toggleFav(fv.dataset.fav);return;}
+    const p=e.target.closest('[data-play]');
+    if(p) playItem(p.dataset.play);
+  });
+
+  /* 管理模式入口 */
+  const ae=$('#adminEntry'), ad=$('#adminDlg'), ai=$('#adminToken');
+  if(ae) ae.addEventListener('click',()=>{
+    if(isAdmin()){toast('已在管理模式，底部胶囊条可发布');return;}
+    if(ad){ad.classList.add('on');ad.setAttribute('aria-hidden','false');}
+    if(ai){ai.value='';setTimeout(()=>ai.focus(),60);}
+  });
+  if($('#adminCancel')) $('#adminCancel').addEventListener('click',()=>{
+    if(ad){ad.classList.remove('on');ad.setAttribute('aria-hidden','true');}
+  });
+  if($('#adminLogin')) $('#adminLogin').addEventListener('click',async()=>{
+    const ok=await adminLogin(ai?ai.value:'');
+    if(ok&&ad){ad.classList.remove('on');ad.setAttribute('aria-hidden','true');renderAll();renderAdminBar();}
+  });
+  if(ai) ai.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){e.preventDefault();$('#adminLogin').click();}
+    if(e.key==='Escape'){ad&&ad.classList.remove('on');}
+  });
+  if(ad) ad.addEventListener('click',e=>{if(e.target===ad){ad.classList.remove('on');}});
+
+  $('#luckyBtn').addEventListener('click',randomPlay);
+  $('#favBtn').addEventListener('click',favCurrent);
+  $('#lcd').addEventListener('click',togglePlay);
+  $('#lcd').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();togglePlay();}});
+  const lp=$('#deckPlay');
+  if(lp) lp.addEventListener('click',e=>{e.stopPropagation();togglePlay();});
+
+  /* 音量滑块 */
+  const vr=$('#volRange');
+  if(vr) vr.addEventListener('input',()=>setVolume(Number(vr.value)/100));
+
+  /* 刻度盘拖动 */
+  const dial=$('#dial');
+  dial.addEventListener('pointerdown',e=>{
+    dialDragging=true; dial.setPointerCapture&&dial.setPointerCapture(e.pointerId); dialSeek(e.clientX);
+  });
+  dial.addEventListener('pointermove',e=>{if(dialDragging)dialSeek(e.clientX);});
+  dial.addEventListener('pointerup',()=>{if(dialDragging)dialCommit();});
+  dial.addEventListener('pointercancel',()=>{dialDragging=false;state.previewKey=null;renderLCD();});
+  dial.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key==='ArrowUp'){e.preventDefault();step(1);}
+    if(e.key==='ArrowLeft'||e.key==='ArrowDown'){e.preventDefault();step(-1);}
+  });
+
+  const ff=$('#favFilterBtn');
+  if(ff) ff.addEventListener('click',()=>{
+    state.favOnly=!state.favOnly;state.group='all';state.limit=60;renderChips();renderPanel();scrollPanelTop();
+    ff.classList.toggle('on',state.favOnly);
+  });
+
+  $('#themeBtn').addEventListener('click',()=>{
+    state.theme=state.theme==='auto'?'light':state.theme==='light'?'dark':'auto';
+    store.set('theme',state.theme); applyTheme();
+    toast(state.theme==='auto'?'配色：跟随本机时间（07:00–18:00 浅色）':(state.theme==='light'?'配色：浅色':'配色：深色'));
+  });
+
+  /* 睡眠定时：点击循环 15/30/60/90/关闭 */
+  let sleepStep=0;
+  const sleepOptions=[0,15,30,60,90];
+  $('#sleepBtn').addEventListener('click',()=>{
+    if(state.sleepUntil>Date.now()){state.sleepUntil=0;sleepStep=0;store.set('sleep',0);renderSleep();toast('已关闭睡眠定时');return;}
+    sleepStep=(sleepStep+1)%sleepOptions.length;
+    const m=sleepOptions[sleepStep];
+    state.sleepUntil=Date.now()+m*60000; store.set('sleep',state.sleepUntil); renderSleep();
+    toast(m+' 分钟后自动停止');
+  });
+
+  document.addEventListener('keydown',e=>{
+    if(e.key==='/'&&document.activeElement!==$('#q')){e.preventDefault();$('#q').focus();}
+    if(e.key===' '&&document.activeElement===document.body){e.preventDefault();togglePlay();}
+  });
+
+  /* 音频事件 */
+  audio.addEventListener('playing',()=>{
+    errStreak=0; state.playing=true; state.buffering=false; stopStatic();
+    renderLCD(); if(!(isAdmin()&&state.manage)) renderList();
+  });
+  audio.addEventListener('waiting',()=>{
+    if(!state.playing) return;
+    state.buffering=true; startStatic(); renderLCD();
+  });
+  audio.addEventListener('pause',()=>{
+    state.playing=false; state.buffering=false; stopStatic(0.12);
+    renderLCD(); if(!(isAdmin()&&state.manage)) renderList();
+  });
+  audio.addEventListener('ended',()=>{state.playing=false;state.buffering=false;stopStatic(0.12);renderLCD();});
+  audio.addEventListener('error',()=>{ if(state.now) onSignalLost(); });
+
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){applyTheme();renderSleep();}});
+}
+
+/* ============ 管理模式：GitHub Token 增删改电台 ============ */
+const GH={owner:'chenmo77',repo:'radio',path:'station.json'};
+let token=store.get('pat','')||'';
+let branch='main', remoteSha=null, baseStr='', publishing=false;
+
+function isAdmin(){return !!token&&!!branch;}
+function sig(){return JSON.stringify({stations:state.raw,versions:state.versions});}
+function dirty(){return Array.isArray(state.raw)&&sig()!==baseStr;}
+function saveDraft(){store.set('draft',{stations:state.raw,versions:state.versions});}
+let draftTimer=null;
+function touchDraft(){
+  if(draftTimer) clearTimeout(draftTimer);
+  draftTimer=setTimeout(()=>{saveDraft();renderAdminBar();},420);
+}
+function b64encode(str){
+  const bytes=new TextEncoder().encode(str); let bin='';
+  for(let i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+function b64decode(b64){
+  const bin=atob(String(b64).replace(/\s/g,''));
+  const bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function ghErrMsg(j,status){
+  const m=(j&&j.message)||'';
+  if(status===401) return 'Token 无效或已过期，请重新生成';
+  if(status===403) return '没有写入权限：请确认 Token 勾选了 Contents: Read and write';
+  if(status===404) return '仓库或文件不存在，或 Token 没有该仓库权限';
+  if(status===409||status===422) return '线上内容已被更新，请刷新页面后重试';
+  return m||('请求失败（'+status+'）');
+}
+async function gh(path,opts){
+  const o=Object.assign({},opts);
+  o.headers=Object.assign({
+    'Accept':'application/vnd.github+json',
+    'Authorization':'Bearer '+token,
+    'X-GitHub-Api-Version':'2022-11-28'
+  },(opts&&opts.headers)||{});
+  const res=await fetch('https://api.github.com'+path,o);
+  let j=null; try{j=await res.json()}catch(e){}
+  if(!res.ok) throw new Error(ghErrMsg(j,res.status));
+  return j;
+}
+async function ghFile(){
+  try{
+    return await gh(`/repos/${GH.owner}/${GH.repo}/contents/${GH.path}?ref=${encodeURIComponent(branch)}`);
+  }catch(e){
+    if(/不存在|没有该仓库权限/.test(e.message)){
+      try{await gh(`/repos/${GH.owner}/${GH.repo}`);return null}catch(e2){throw e2}
+    }
+    throw e;
+  }
+}
+
+/* 登录 / 校验 / 退出 */
+async function adminLogin(tk){
+  tk=String(tk||'').trim();
+  if(!tk) return toast('请先粘贴 Token');
+  token=tk;
+  try{
+    const repo=await gh(`/repos/${GH.owner}/${GH.repo}`);
+    branch=repo.default_branch||'main';
+    store.set('pat',token);
+    const f=await ghFile();
+    let remote=null, rver=null;
+    if(f){
+      remoteSha=f.sha;
+      try{
+        const d=JSON.parse(b64decode(f.content));
+        if(Array.isArray(d)) remote=d;
+        else { remote=d&&d.stations; rver=(d&&d.versions)||null; }
+      }catch(e){}
+    }else{ remoteSha=null; }
+    document.body.classList.add('admin');
+    if(Array.isArray(remote)&&remote.length){
+      baseStr=JSON.stringify({stations:remote,versions:normalizeVersions(rver)});
+      if(!dirty()){
+        state.raw=JSON.parse(JSON.stringify(remote));
+        state.versions=normalizeVersions(rver);
+        store.set('draft',null);
+        build();
+      }
+    }
+    state.manage=true;
+    renderAll(); renderAdminBar();
+    toast('登录成功：四个清单可直接增删改');
+    return true;
+  }catch(e){
+    token=''; store.set('pat',''); branch=''; remoteSha=null;
+    document.body.classList.remove('admin');
+    renderAdminBar();
+    toast(e.message||'登录失败');
+    return false;
+  }
+}
+async function verifyToken(silent){
+  if(!token) return;
+  try{
+    const repo=await gh(`/repos/${GH.owner}/${GH.repo}`);
+    branch=repo.default_branch||'main';
+    const f=await ghFile(); if(f) remoteSha=f.sha;
+    document.body.classList.add('admin');
+    state.manage=true;
+    renderAll(); renderAdminBar();
+    if(!silent) toast('Token 有效，可以继续编辑');
+  }catch(e){
+    token=''; store.set('pat',''); branch=''; remoteSha=null;
+    document.body.classList.remove('admin');
+    renderAdminBar();
+    if(!silent) toast(e.message||'Token 已失效');
+  }
+}
+function adminLogout(){
+  token=''; store.set('pat',''); branch=''; remoteSha=null; state.edit=null;
+  state.manage=false;
+  document.body.classList.remove('admin'); document.body.classList.remove('manage');
+  renderAdminBar(); renderAll();
+  toast('已退出管理模式');
+}
+
+/* 发布 / 撤销 */
+async function publish(){
+  if(!token) return toast('请先登录管理员');
+  if(!dirty()) return toast('当前没有需要发布的修改');
+  if(publishing) return;
+  publishing=true;
+  toast('正在提交到 GitHub…');
+  try{
+    state.raw=state.raw.filter(x=>cleanName(x&&x.name)&&/^https?:\/\//i.test(String((x&&x.url)||'')));
+    build();
+    const payload={updated:new Date().toISOString().slice(0,10),count:state.raw.length,versions:state.versions,stations:state.raw};
+    const f=await ghFile(); if(f) remoteSha=f.sha;
+    const body={
+      message:'radio: 更新电台数据 '+new Date().toLocaleString('zh-CN'),
+      content:b64encode(JSON.stringify(payload,null,2)+'\n'),
+      branch:branch
+    };
+    if(remoteSha) body.sha=remoteSha;
+    const res=await gh(`/repos/${GH.owner}/${GH.repo}/contents/${GH.path}`,{method:'PUT',body:JSON.stringify(body)});
+    remoteSha=(res.content&&res.content.sha)||null;
+    baseStr=sig();
+    store.set('draft',null);
+    renderAll(); renderAdminBar();
+    toast('已发布，约 30–60 秒后全站生效');
+  }catch(e){
+    toast(e.message||'发布失败');
+  }finally{
+    publishing=false;
+  }
+}
+function undoDraft(){
+  if(!dirty()) return;
+  if(!confirm('放弃所有未发布的修改，恢复到线上版本？')) return;
+  try{ const b=JSON.parse(baseStr); state.raw=b.stations||[]; state.versions=normalizeVersions(b.versions); }catch(e){ return; }
+  store.set('draft',null); state.edit=null;
+  build(); renderAll(); renderAdminBar();
+  toast('已恢复到线上版本');
+}
+
+/* 清单式管理：按分类直接增删行 */
+function moveRaw(from,to,after){
+  const arr=state.raw; if(!arr[from]||!arr[to]||arr[from].cat!==arr[to].cat) return;
+  if(from===to) return;
+  const it=arr[from];
+  arr.splice(from,1);
+  let target=to-(from<to?1:0);
+  let at=target+(after?1:0);
+  at=Math.max(0,Math.min(arr.length,at));
+  arr.splice(at,0,it);
+  saveDraft(); build(); renderManage(); renderAdminBar();
+  toast('顺序已调整，点「发布」后生效');
+}
+
+function manageAdd(g){
+  if(g==='versions'){
+    state.versions.push({icon:'🎵',label:'新版',href:'./'});
+    saveDraft(); renderVersions(); renderManage(); renderAdminBar();
+    setTimeout(()=>{const els=$$('#stations .mgr-vtext');const el=els[els.length-1];if(el){el.focus();el.select&&el.select();el.scrollIntoView({block:'center'});}},80);
+    toast('已加一行：填「图标 名称」和链接');
+    return;
+  }
+  state.raw.push({name:'',url:'',cat:g});
+  saveDraft(); build(); renderManage(); renderAdminBar();
+  setTimeout(()=>{
+    const el=$$('#stations .mgr-name').filter(x=>Number(x.dataset.idx)===state.raw.length-1)[0];
+    if(el){el.focus();el.scrollIntoView({block:'center'});}
+  },80);
+  toast('已加一行：填电台名称和播放地址');
+}
+function manageDel(idx){
+  const it=state.raw[idx]; if(!it) return;
+  state.raw.splice(idx,1);
+  saveDraft(); build(); renderManage(); renderAdminBar();
+  toast('已删除「'+(cleanName(it.name)||'空白行')+'」，点发布后生效');
+}
+function manageDelVer(i){
+  const v=state.versions[i]; if(!v) return;
+  state.versions.splice(i,1);
+  saveDraft(); renderVersions(); renderManage(); renderAdminBar();
+  toast('已删除版本入口「'+(v.label||'')+'」');
+}
+
+function renderAdminBar(){
+  let bar=$('#adminbar');
+  if(!isAdmin()){
+    document.body.classList.remove('admin');
+    if(bar) bar.remove();
+    return;
+  }
+  document.body.classList.add('admin');
+  if(!bar){
+    bar=document.createElement('div');
+    bar.id='adminbar';
+    bar.className='adminbar';
+    document.body.appendChild(bar);
+  }
+  const d=dirty();
+  bar.innerHTML='<span class="adot"></span><span class="atxt">管理模式</span>'+
+    '<span class="arepo">'+esc(GH.owner)+'/'+esc(GH.repo)+'@'+esc(branch)+'</span>'+
+    '<span class="astate'+(d?' warn':'')+'">'+(d?'有未发布修改':'已与线上同步')+'</span>'+
+    '<button class="abtn" id="viewBtn" type="button">'+(state.manage?'预览电台列表':'返回管理清单')+'</button>'+
+    '<button class="abtn primary" id="pubBtn" type="button"'+(d?'':' disabled')+'>发布</button>'+
+    '<button class="abtn" id="undoBtn" type="button"'+(d?'':' disabled')+'>撤销</button>'+
+    '<button class="abtn" id="exitBtn" type="button">退出</button>';
+  $('#pubBtn').addEventListener('click',publish);
+  $('#undoBtn').addEventListener('click',undoDraft);
+  $('#exitBtn').addEventListener('click',adminLogout);
+  $('#viewBtn').addEventListener('click',()=>{state.manage=!state.manage;renderAll();renderAdminBar();});
+}
+
+/* ============ 定时器 ============ */
+setInterval(()=>{
+  renderSleep();
+  if(state.sleepUntil&&Date.now()>state.sleepUntil){
+    state.sleepUntil=0; store.set('sleep',0); audio.pause(); renderSleep(); toast('睡眠定时已到，停止播放');
+  }
+  if(state.theme==='auto') applyTheme();
+},1000);
+
+/* ============ 启动 ============ */
+function boot(){
+  ensureHls().then(()=>{
+    if(state.now&&state.now.hls&&window.Hls&&window.Hls.isSupported()&&!hlsInst&&(audio.error||audio.paused)){
+      startAudio(state.now);
+    }
+  });
+  applyTheme();
+  applyVolume();
+  buildTicks();
+  bind();
+  applyIcons();
+  renderSleep();
+  loadData();
+}
+boot();
+
+</script>
+</body>
+</html>
