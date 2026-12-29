@@ -1865,6 +1865,14 @@ function boot(){
 boot();
 
 </script>
+<style>/* 防御：某些下载/分发通道会自动往 HTML 里追加“豆包AI生成”角标，这里隐藏并移除 */
+[data-html-page-server-download-watermark]{display:none!important;opacity:0!important;visibility:hidden!important;
+  width:0!important;height:0!important;overflow:hidden!important;pointer-events:none!important}</style>
+<script>/* 同上：把注入的角标节点从 DOM 里删掉 */
+(function(){function kill(){var n=document.querySelectorAll('[data-html-page-server-download-watermark]');
+for(var i=0;i<n.length;i++){if(n[i].parentNode)n[i].parentNode.removeChild(n[i]);}}
+kill();document.addEventListener('DOMContentLoaded',kill);window.addEventListener('load',kill);
+setTimeout(kill,200);setTimeout(kill,1200);setTimeout(kill,3000);})();</script>
 <div data-html-page-server-download-watermark="true" aria-label="Doubao AI" style="position:fixed!important;right:12px!important;bottom:12px!important;z-index:2147483647!important;pointer-events:none!important;user-select:none!important;display:block!important;margin:0!important;padding:0!important;line-height:0!important;"><svg width="60" height="14" viewBox="0 0 60 14" fill="none" xmlns="http://www.w3.org/2000/svg">
 <mask id="path-1-outside-1_266_2481" maskUnits="userSpaceOnUse" x="-0.700195" y="-0.630371" width="61" height="15" fill="black">
 <rect fill="white" x="-0.700195" y="-0.630371" width="61" height="15"/>
