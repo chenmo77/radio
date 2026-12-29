@@ -1252,6 +1252,13 @@
       "tag": "伴音"
     },
     {
+      "name": "凤凰卫视资讯台",
+      "url": "https://playtv-live.ifeng.com/live/06OLEEWQKN4_audio.m3u8",
+      "cat": "news",
+      "hls": true,
+      "tag": "伴音"
+    },
+    {
       "name": "CNR-1 中国之声",
       "url": "https://lhttp.qtfm.cn/live/15318317/64k.mp3",
       "cat": "news",
@@ -3823,13 +3830,6 @@
       "hls": true,
       "p": "江苏",
       "f": "FM 104.8"
-    },
-    {
-      "name": "凤凰卫视资讯台",
-      "url": "https://playtv-live.ifeng.com/live/06OLEEWQKN4_audio.m3u8",
-      "cat": "news",
-      "hls": true,
-      "tag": "伴音"
     }
   ]
 }
