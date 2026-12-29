@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-29",
-  "count": 550,
+  "count": 548,
   "cats": [
     {
       "key": "chinese",
@@ -1420,18 +1420,6 @@
       "url": "https://rthkradiopth-live.akamaized.net/hls/live/2040082/radiopth/index_64_a.m3u8",
       "cat": "news",
       "hls": true
-    },
-    {
-      "name": "北京新闻广播",
-      "url": "https://lhttp-hw.qtfm.cn/live/339/64k.mp3",
-      "cat": "news",
-      "hls": false
-    },
-    {
-      "name": "北京文艺广播",
-      "url": "https://lhttp-hw.qtfm.cn/live/333/64k.mp3",
-      "cat": "news",
-      "hls": false
     },
     {
       "name": "上海新闻广播",
