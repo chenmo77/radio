@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-30",
-  "count": 544,
+  "count": 543,
   "cats": [
     {
       "key": "chinese",
@@ -510,13 +510,6 @@
       "cat": "chinese",
       "hls": true,
       "p": "安徽"
-    },
-    {
-      "name": "江西文艺音乐广播",
-      "url": "https://fm-live-pull.jxtvcn.com.cn/live-jxrtv/fm1034.m3u8",
-      "cat": "chinese",
-      "hls": true,
-      "p": "江西"
     },
     {
       "name": "兰州交通音乐广播",
