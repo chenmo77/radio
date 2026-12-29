@@ -535,11 +535,19 @@ function renderTable(){
     $('#rows').innerHTML=tip+'</div>';
   }else{
     const opts=S.cats.map(c=>`<option value="${esc(c.key)}">${esc(c.name)}</option>`).join('');
+    /* 与首页/LCD 同一套编号：只在有效台（有名称+http 地址）里按原顺序数，跳过空行 */
+    const noOf=new Map(); let seq=0;
+    S.stations.forEach((s,i)=>{
+      know: {
+        if(!(s.name||'').trim()||!/^https?:\/\//i.test(s.url||'')) break know;
+        noOf.set(i,++seq);
+      }
+    });
     $('#rows').innerHTML=slice.map((gi,n)=>{
       const s=S.stations[gi];
       const bad=!(s.name||'').trim()||!/^https?:\/\//i.test(s.url||'');
       return `<div class="row${bad?' blank':''}" data-i="${gi}">
-        <span class="num">${String(start+n+1).padStart(2,'0')}</span>
+        <span class="num" title="${noOf.has(gi)?'第 '+noOf.get(gi)+' 台（与首页编号一致）':'空行不参与编号'}">${noOf.has(gi)?String(noOf.get(gi)).padStart(3,'0'):'—'}</span>
         <span class="hd" title="按住拖动排序">⋮⋮</span>
         <input class="t name" data-f="name" value="${esc(s.name)}" placeholder="电台名称" spellcheck="false">
         <input class="t url" data-f="url" value="${esc(s.url)}" placeholder="https://…（m3u8 或音频直链）" spellcheck="false">
