@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-29",
-  "count": 551,
+  "count": 550,
   "cats": [
     {
       "key": "chinese",
@@ -20,22 +20,22 @@
   ],
   "versions": [
     {
-      "icon": "📻",
+      "icon": "",
       "label": "简洁",
       "href": "./1.html",
-      "blank": false
+      "blank": true
     },
     {
-      "icon": "💽",
+      "icon": "",
       "label": "黑胶",
       "href": "./2.html",
-      "blank": false
+      "blank": true
     },
     {
-      "icon": "🎧",
+      "icon": "",
       "label": "卡带",
       "href": "./3.html",
-      "blank": false
+      "blank": true
     }
   ],
   "stations": [
@@ -146,12 +146,6 @@
     {
       "name": "959年代音乐怀旧好声音",
       "url": "https://lhttp-hw.qtfm.cn/live/5021381/64k.mp3",
-      "cat": "chinese",
-      "hls": false
-    },
-    {
-      "name": "北京音乐广播",
-      "url": "https://lhttp-hw.qtfm.cn/live/332/64k.mp3",
       "cat": "chinese",
       "hls": false
     },
