@@ -496,7 +496,7 @@ html[data-theme="dark"] .badge.live{color:#8fd6c2;border-color:#2d5048;backgroun
 .row-name{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
 .row-meta{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
 .row-badges{display:flex;gap:5px;flex:none}
-@media (max-width:680px){.row-badges{display:none}.row-no{width:22px}}
+@media (max-width:680px){.row-badges{display:none}.row-no{width:27px}}
 .more-wrap{display:flex;justify-content:center;margin-top:18px}
 .more-btn{height:42px;padding:0 22px;border-radius:999px;border:1px solid var(--line-2);background:var(--card);font-size:13px;font-weight:600;color:var(--ink-2);transition:.18s}
 .more-btn:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px)}
@@ -1001,7 +1001,7 @@ function renderList(){
   }
   host.innerHTML=`<div class="list">${shown.map((it,i)=>`
     <div class="row${isNow(it.key)&&state.playing?' on':''}" data-play="${it.key}" role="button" tabindex="0">
-      <span class="row-no">${String(i+1).padStart(2,'0')}</span>
+      <span class="row-no">${String(state.all.indexOf(it)+1).padStart(3,'0')}</span>
       <span class="row-main"><span class="row-name">${esc(it.name)}</span></span>
       <span class="row-badges">${badgeHtml(it)}</span>
       <span class="st-fav${isFav(it.key)?' on':''}" data-fav="${it.key}" role="button" aria-label="收藏" title="收藏">${isFav(it.key)?ICONS.heartFill:ICONS.heart}</span>
@@ -1452,7 +1452,7 @@ function bind(){
   $('#chips').addEventListener('click',e=>{
     if(chipsDragged){chipsDragged=false;e.preventDefault();return;}
     const f=e.target.closest('[data-fav]');
-    if(f){state.favOnly=!state.favOnly;state.limit=48;renderChips();renderList();return;}
+    if(f){state.favOnly=!state.favOnly;state.group='all';state.limit=48;renderChips();renderList();return;}
     const g=e.target.closest('[data-group]');
     if(g){state.group=g.dataset.group;state.favOnly=false;state.limit=48;renderChips();renderList();}
   });
