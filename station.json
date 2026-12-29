@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-30",
-  "count": 545,
+  "count": 544,
   "cats": [
     {
       "key": "chinese",
@@ -695,13 +695,6 @@
       "cat": "chinese",
       "hls": true,
       "p": "浙江"
-    },
-    {
-      "name": "江西音乐广播",
-      "url": "https://satellitepull.cnr.cn/live/wx32jiangxyygb/playlist.m3u8",
-      "cat": "chinese",
-      "hls": true,
-      "p": "江西"
     },
     {
       "name": "山东经典音乐广播",
