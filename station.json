@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-30",
-  "count": 543,
+  "count": 544,
   "cats": [
     {
       "key": "chinese",
@@ -3823,6 +3823,13 @@
       "hls": true,
       "p": "江苏",
       "f": "FM 104.8"
+    },
+    {
+      "name": "凤凰卫视资讯台",
+      "url": "https://playtv-live.ifeng.com/live/06OLEEWQKN4_audio.m3u8",
+      "cat": "news",
+      "hls": true,
+      "tag": "伴音"
     }
   ]
 }
