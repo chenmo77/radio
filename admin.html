@@ -95,7 +95,11 @@ button,input,select{font:inherit;color:inherit}
 .row{min-height:44px;border-bottom:1px solid rgba(206,175,132,.10);transition:.12s}
 .row:hover{background:rgba(255,255,255,.025)}
 .row:last-child{border-bottom:0}
-.row .num{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right;padding-right:2px}
+.row .num{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right;padding-right:2px;
+  cursor:pointer;border-radius:5px;transition:color .15s,background .15s}
+.row .num:hover{color:var(--gold);background:rgba(224,183,122,.14)}
+.row .num .no-edit{width:100%;min-width:38px;font:inherit;font-variant-numeric:tabular-nums;text-align:right;
+  background:#120e0a;border:1px solid var(--gold);color:#f6e3c2;border-radius:5px;padding:2px 3px;outline:none}
 .row .hd{cursor:grab;color:#6f6151;text-align:center;font-size:15px;line-height:1;user-select:none}
 .row .hd:active{cursor:grabbing}
 .row input.t{width:100%;padding:6px 8px;border-radius:7px;border:1px solid transparent;background:transparent;outline:none;
@@ -273,7 +277,7 @@ button,input,select{font:inherit;color:inherit}
 
     <div class="tablewrap" id="tableWrap">
       <div class="head-row" id="headRow">
-        <span>序号</span><span></span><span>电台名称</span><span>播放地址</span>
+        <span title="点任意行的序号，可直接输入目标位次，保存后自动插到那里">序号 ✎</span><span></span><span>电台名称</span><span>播放地址</span>
         <span class="th-hls" style="text-align:center">HLS</span><span class="th-cat">分类</span><span class="th-tag">标签</span><span style="text-align:right">操作</span>
       </div>
       <div class="rows" id="rows"></div>
@@ -480,6 +484,30 @@ function viewIdx(){
   return out;
 }
 function pageCount(n){ return Math.max(1,Math.ceil(n/S.per)); }
+/* 有效台：与首页/LCD 同一口径——有名称且有 http(s) 地址 */
+function isValidStation(s){ return !!(s&&(s.name||'').trim()&&/^https?:\/\//i.test(s.url||'')); }
+/* 全量总序号：gi -> 序号（只数有效台，与前端完全一致） */
+function validNoMap(){
+  const m=new Map(); let seq=0;
+  S.stations.forEach((s,i)=>{ if(isValidStation(s)) m.set(i,++seq); });
+  return m;
+}
+/* 把第 gi 条移动到目标位次 t（1 起），后面的台顺延；返回新的数组下标 */
+function moveStationTo(gi,t){
+  const arr=S.stations, moved=arr[gi];
+  if(!moved) return null;
+  const before=[]; arr.forEach((s,i)=>{ if(isValidStation(s)) before.push(i); });
+  const fromPos=before.indexOf(gi)+1;
+  if(fromPos<1) return null;                       /* 空行不参与编号，也不可改序号 */
+  t=Math.max(1,Math.min(before.length,t));
+  if(t===fromPos) return gi;
+  arr.splice(gi,1);
+  const after=[]; arr.forEach((s,i)=>{ if(isValidStation(s)) after.push(i); });
+  const at=t<=after.length?after[t-1]:arr.length;   /* 插到目标台前面，它自动后移一位 */
+  arr.splice(at,0,moved);
+  afterChange();
+  return at;
+}
 
 function renderSide(){
   const c=counts();
@@ -536,13 +564,7 @@ function renderTable(){
   }else{
     const opts=S.cats.map(c=>`<option value="${esc(c.key)}">${esc(c.name)}</option>`).join('');
     /* 与首页/LCD 同一套编号：只在有效台（有名称+http 地址）里按原顺序数，跳过空行 */
-    const noOf=new Map(); let seq=0;
-    S.stations.forEach((s,i)=>{
-      know: {
-        if(!(s.name||'').trim()||!/^https?:\/\//i.test(s.url||'')) break know;
-        noOf.set(i,++seq);
-      }
-    });
+    const noOf=validNoMap();
     $('#rows').innerHTML=slice.map((gi,n)=>{
       const s=S.stations[gi];
       const bad=!(s.name||'').trim()||!/^https?:\/\//i.test(s.url||'');
@@ -902,6 +924,43 @@ document.addEventListener('click',e=>{
     else S.page=Number(v)||1;
     renderTable(); $('#rows').scrollTop=0; return;
   }
+});
+
+/* 点「序号」就地改成目标位次：保存后自动插到该位置，原占位台顺延 */
+$('#rows').addEventListener('click',e=>{
+  const numEl=e.target.closest('.num');
+  if(!numEl||numEl.querySelector('input')) return;
+  const row=numEl.closest('.row'); if(!row) return;
+  const cur=numEl.textContent.trim();
+  if(!/^\d+$/.test(cur)) return;
+  const gi=Number(row.dataset.i);
+  const total=validNoMap().size;
+  const inp=document.createElement('input');
+  inp.className='no-edit'; inp.type='text'; inp.inputMode='numeric';
+  inp.value=cur; inp.setAttribute('aria-label','目标位次');
+  numEl.textContent=''; numEl.appendChild(inp);
+  inp.focus(); inp.select();
+  let done=false;
+  const finish=commit=>{
+    if(done) return; done=true;
+    const v=parseInt(inp.value,10);
+    if(!commit||isNaN(v)){ numEl.textContent=cur; return; }
+    if(v<1||v>total){ numEl.textContent=cur; toast('序号需在 1–'+total+' 之间'); return; }
+    if(v===parseInt(cur,10)){ numEl.textContent=cur; return; }
+    const newGi=moveStationTo(gi,v);
+    if(newGi==null){ numEl.textContent=cur; return; }
+    const vi=viewIdx().indexOf(newGi);                 /* 跟到新位置所在的页 */
+    if(vi>=0) S.page=Math.floor(vi/S.per)+1;
+    renderTable(); renderSide();
+    toast('已移到第 '+v+' 台，原第 '+v+' 台顺延（记得保存）');
+  };
+  inp.addEventListener('keydown',ev=>{
+    if(ev.key==='Enter'){ev.preventDefault();finish(true)}
+    else if(ev.key==='Escape'){ev.preventDefault();finish(false)}
+    ev.stopPropagation();
+  });
+  inp.addEventListener('blur',()=>finish(true));
+  inp.addEventListener('click',ev=>ev.stopPropagation());
 });
 
 $('#rows').addEventListener('input',e=>{

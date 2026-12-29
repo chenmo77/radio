@@ -150,9 +150,13 @@ body.manage .panel .filters{display:none}
 .panel-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;-ms-overflow-style:none}
 .panel-list::-webkit-scrollbar{width:0;height:0;display:none}
 .panel{position:relative}
-.sb-rail{position:absolute;right:5px;top:0;height:0;width:4px;border-radius:99px;background:transparent;opacity:0;transition:opacity .25s .6s;pointer-events:none;box-shadow:none}
+.sb-rail{position:absolute;right:4px;top:0;height:0;width:9px;border-radius:99px;background:transparent;opacity:0;transition:opacity .25s .6s;pointer-events:none;box-shadow:none}
 .panel:hover .sb-rail,.panel.scrolling .sb-rail{opacity:1;transition-delay:0s}
-.sb-thumb{position:absolute;left:0;top:0;width:4px;border-radius:99px;background:linear-gradient(180deg,#f8dcae,#c08a4e);box-shadow:0 0 7px rgba(255,196,107,.45);will-change:transform}
+.sb-thumb{position:absolute;left:0;top:0;width:9px;border-radius:99px;background:linear-gradient(180deg,#f8dcae,#c08a4e);box-shadow:0 0 7px rgba(255,196,107,.45);will-change:transform;
+  pointer-events:auto;cursor:grab;touch-action:none}
+.sb-thumb::before{content:"";position:absolute;left:-6px;right:-6px;top:0;bottom:0;border-radius:99px}  /* 加大可点热区 */
+.sb-thumb.dragging{cursor:grabbing;background:linear-gradient(180deg,#fff0d6,#dda468);box-shadow:0 0 10px rgba(255,196,107,.7)}
+.panel.sbdrag .sb-rail{opacity:1;transition-delay:0s}
 .panel:hover .sb-thumb{background:linear-gradient(180deg,#ffe9c6,#d49a5a)}
 html[data-theme="light"] .sb-rail{background:transparent;box-shadow:none}
 html[data-theme="light"] .sb-thumb{background:linear-gradient(180deg,#d9ac6e,#a2662f)}
@@ -1414,6 +1418,40 @@ function bind(){
       stTimer=setTimeout(()=>{document.querySelector('.panel').classList.remove('scrolling');},700);
     },{passive:true});
   }
+  /* 自绘滑块：按住即可上下拖动（原来只能靠滚轮） */
+  (function(){
+    const rail=$('#sbRail'), thumb=$('#sbThumb');
+    if(!rail||!thumb) return;
+    let drag=null;
+    thumb.addEventListener('pointerdown',e=>{
+      const list=$('#stations'); if(!list) return;
+      const sh=list.scrollHeight, ch=list.clientHeight;
+      const h=parseFloat(rail.style.height)||0, th=thumb.offsetHeight;
+      if(sh<=ch+4||h<=th) return;
+      e.preventDefault();
+      drag={y:e.clientY, top:list.scrollTop, k:(sh-ch)/(h-th)};
+      try{ thumb.setPointerCapture(e.pointerId); }catch(err){}
+      thumb.classList.add('dragging');
+      const pnl=document.querySelector('.panel'); if(pnl) pnl.classList.add('sbdrag');
+    });
+    thumb.addEventListener('pointermove',e=>{
+      if(!drag) return;
+      const list=$('#stations'); if(!list) return;
+      list.scrollTop=drag.top+(e.clientY-drag.y)*drag.k;
+      syncScrollbar();
+    });
+    const end=()=>{
+      if(!drag) return;
+      drag=null;
+      thumb.classList.remove('dragging');
+      const pnl=document.querySelector('.panel'); if(pnl) pnl.classList.remove('sbdrag');
+      syncScrollbar();
+    };
+    thumb.addEventListener('pointerup',end);
+    thumb.addEventListener('pointercancel',end);
+    window.addEventListener('blur',end);
+  })();
+
   let rsT=0;
   syncDialHeight();
   if(window.ResizeObserver){ try{ new ResizeObserver(()=>syncDialHeight()).observe($('#lcd')); }catch(e){} }
