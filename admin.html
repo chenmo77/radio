@@ -42,6 +42,7 @@ button,input,select{font:inherit;color:inherit}
 .pill{font-size:12px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--ink2);white-space:nowrap}
 .pill.warn{color:#f0cf9a;border-color:rgba(224,183,122,.5);background:rgba(224,183,122,.10)}
 .pill.ok{color:#a9d8b6;border-color:rgba(127,191,143,.45);background:rgba(127,191,143,.10)}
+.pill.draft{color:#cfd8f0;border-color:rgba(122,150,224,.45);background:rgba(122,150,224,.10)}
 .btn{border:1px solid var(--line2);background:linear-gradient(180deg,#2b231a,#201a14);color:var(--ink);
   padding:8px 14px;border-radius:10px;cursor:pointer;white-space:nowrap;transition:.16s;box-shadow:0 1px 0 rgba(255,240,220,.06) inset}
 .btn:hover{border-color:rgba(224,183,122,.6);color:#fff}
@@ -284,9 +285,10 @@ button,input,select{font:inherit;color:inherit}
 <div class="savebar" id="savebar">
   <div class="st"><i></i><span id="stText">已与线上同步</span></div>
   <span class="sp"></span>
-  <span class="hint" id="hintText">改动先存本机草稿，点「保存并发布」才写入 GitHub</span>
+  <span class="hint" id="hintText">先点「保存」存到本机，改完几处再点「发布」写入 GitHub</span>
   <button class="btn" id="undoBtn" type="button" disabled>撤销</button>
-  <button class="btn primary" id="pubBtn" type="button" disabled>保存并发布</button>
+  <button class="btn" id="saveBtn" type="button" disabled>保存</button>
+  <button class="btn primary" id="pubBtn" type="button" disabled>发布</button>
 </div>
 
 <div class="gate" id="gate">
@@ -331,7 +333,7 @@ const S={
   token:store.get('pat','')||'',
   branch:'main', sha:null,
   cats:[], stations:[], versions:[], updated:'',
-  base:'{}',
+  base:'{}', saved:'{}',
   cur:'', q:'', page:1, per:25,
   busy:false
 };
@@ -378,7 +380,8 @@ async function gh(path,opts){
 function sig(){
   return JSON.stringify({cats:S.cats,stations:S.stations,versions:S.versions});
 }
-function dirty(){ return sig()!==S.base; }
+function dirty(){ return sig()!==S.base; }      /* 与线上不同 = 有草稿待发布 */
+function unsaved(){ return sig()!==S.saved; }   /* 与上次「保存」不同 = 还有改动没存 */
 function catOf(k){ return S.cats.find(c=>c.key===k)||null; }
 function catName(k){ const c=catOf(k); return c?c.name:(k||'未分类'); }
 function firstCat(){ return S.cats.length?S.cats[0].key:''; }
@@ -439,13 +442,13 @@ async function loadFromGitHub(){
     const ds=normStations(draft.stations), dv=normVersions(draft.versions), dc=normCats(draft.cats||cats);
     if(JSON.stringify({cats:dc,stations:ds,versions:dv})!==base){
       S.cats=dc; S.stations=ds; S.versions=dv; S.base=base;
-      fixCats(); S.cur=S.cur||firstCat();
-      toast('已恢复上次未发布的草稿');
+      fixCats(); S.cur=S.cur||firstCat(); S.saved=sig();
+      toast('已恢复上次保存的草稿');
       return true;
     }
   }
   S.cats=cats; S.stations=stations; S.versions=versions; S.base=base;
-  fixCats(); S.cur=firstCat();
+  fixCats(); S.cur=firstCat(); S.saved=sig();
   store.set('draft',null);
   return true;
 }
@@ -600,14 +603,15 @@ function renderVersions(){
 }
 
 function renderStatus(){
-  const d=dirty();
+  const d=dirty(), u=unsaved();
   $('#savebar').classList.toggle('dirty',d);
-  $('#stText').textContent=d?'有未发布的修改':'已与线上同步';
+  $('#stText').textContent = d ? (u?'有改动未保存':'草稿已保存 · 待发布') : '已与线上同步';
   $('#pubBtn').disabled=!d||S.busy;
   $('#undoBtn').disabled=!d||S.busy;
+  if($('#saveBtn')) $('#saveBtn').disabled=!u||S.busy;
   const sp=$('#statePill');
-  sp.className='pill '+(d?'warn':'ok');
-  sp.textContent=d?'草稿待发布':'已同步';
+  sp.className='pill '+(d?(u?'warn':'draft'):'ok');
+  sp.textContent=d?(u?'未保存':'待发布'):'已同步';
   $('#repoPill').textContent=`${GH.owner}/${GH.repo}@${S.branch}`;
 }
 
@@ -625,7 +629,7 @@ function renderAll(){
         '<div class="vguide"><b>这些按钮显示在首页右上角</b>（就让美好发声那一行的右端），数量不限。'+
         '图标可填 emoji 或单个字，<b>留空就不显示图标</b>；链接填相对路径（如 <code>./1.html</code>）或完整网址；'+
         '「打开方式」决定是替换当前页还是开新窗口（开新窗口不会中断正在播放的电台）。'+
-        '点每行右侧 ↗ 可以预览。改完点底部「保存并发布」，首页约 30–60 秒后生效。</div>';
+        '点每行右侧 ↗ 可以预览。改完先点底部「保存」存到本机，再点「发布」写入 GitHub，首页约 30–60 秒后生效。</div>';
       $('#pager').parentNode.insertBefore(box,$('#pager'));
     }
     box.classList.remove('hidden');
@@ -654,7 +658,7 @@ function addStation(){
     const row=$(`.row[data-i="${S.stations.indexOf(item)}"]`);
     if(row){ const inp=row.querySelector('input.name'); inp&&inp.focus(); row.scrollIntoView({block:'nearest'}); }
   },40);
-  toast('已加一行：填名称和地址，记得点发布');
+  toast('已加一行：填名称和地址，改完点「保存」或「发布」');
 }
 
 function delStation(gi){
@@ -748,6 +752,14 @@ function saveCatDialog(){
   closeCatDialog(); afterChange(); renderAll();
 }
 
+/* ================= 保存（本机草稿，不联网） ================= */
+function saveDraftNow(){
+  store.set('draft',{cats:S.cats,stations:S.stations,versions:S.versions});
+  S.saved=sig();
+  renderStatus();
+  toast('已保存到本机草稿（还没发布）');
+}
+
 /* ================= 发布 ================= */
 async function publish(){
   if(S.busy||!dirty()) return;
@@ -772,6 +784,7 @@ async function publish(){
     S.sha=(res.content&&res.content.sha)||null;
     S.stations=clean; S.updated=payload.updated;
     S.base=JSON.stringify({cats:S.cats,stations:S.stations,versions:S.versions});
+    S.saved=S.base;
     store.set('draft',null);
     renderAll();
     toast('已发布到 GitHub，约 30–60 秒后全站生效');
@@ -789,6 +802,7 @@ async function undo(){
     const b=JSON.parse(S.base);
     S.cats=normCats(b.cats); S.stations=normStations(b.stations); S.versions=normVersions(b.versions);
     fixCats(); S.cur=firstCat();
+    S.saved=sig();
     store.set('draft',null);
     renderAll(); toast('已恢复到线上版本');
   }catch(e){ toast('恢复失败：'+e.message); }
@@ -970,11 +984,12 @@ $('#addBtn').addEventListener('click',()=>{
     S.versions.push({icon:'',label:'新入口',href:'./',blank:false});
     afterChange(); renderAll();
     setTimeout(()=>{ const els=$$('.ver-row'); const last=els[els.length-1]; last&&last.querySelector('input[data-f="label"]').focus(); },40);
-    toast('已加一个入口：填图标、名称和链接，再点发布'); return;
+    toast('已加一个入口：填图标、名称和链接，改完点「保存」或「发布」'); return;
   }
   if(!S.cats.length) return toast('先建一个分类');
   addStation();
 });
+$('#saveBtn').addEventListener('click',saveDraftNow);
 $('#pubBtn').addEventListener('click',publish);
 $('#undoBtn').addEventListener('click',undo);
 $('#logoutBtn').addEventListener('click',logout);
@@ -984,7 +999,10 @@ $('#tokenInput').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventD
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){ const d=$('#cdlg'); if(d&&!d.classList.contains('hidden')){ closeCatDialog(); return; } }
   if(e.key==='/'&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)){ e.preventDefault(); const q=$('#q'); if(q&&!q.closest('.hidden')) q.focus(); }
-  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='s'){ e.preventDefault(); if(!$('#pubBtn').disabled) publish(); }
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='s'){ e.preventDefault();
+    if(e.shiftKey){ if(!$('#pubBtn').disabled) publish(); }
+    else if(!$('#saveBtn').disabled) saveDraftNow();
+  }
 });
 $('#cdlg').addEventListener('keydown',e=>{
   if(e.key==='Enter'&&(e.target.id==='cdName'||e.target.id==='cdColor')){ e.preventDefault(); saveCatDialog(); }
