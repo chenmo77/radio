@@ -868,20 +868,45 @@ function freqOf(n){
   return m?'FM '+m[1]:'';
 }
 function build(){
+  const usedKey={};
   state.all=state.raw.map((it,i)=>{
     const name=cleanName(it.name), url=String(it.url||'');
+    const base='h'+hash(url);
+    usedKey[base]=(usedKey[base]||0)+1;                 /* 同一链接重复出现时加序号，保证唯一 */
+    const key=usedKey[base]>1?base+'_'+usedKey[base]:base;
     return {
-      key:'h'+hash(url)+'_'+i, idx:i, gid:CATS[it.cat]?it.cat:(ORDER[0]||'news'), name, url,
+      key:key, idx:i, gid:CATS[it.cat]?it.cat:(ORDER[0]||'news'), name, url,
       hls:!!it.hls || /\.m3u8(\?|$)/i.test(url),
       freq:it.f||freqOf(name), prov:it.p||'',
       rec:!!it.rec||it.tag==='推荐', tag:it.tag&&it.tag!=='推荐'?it.tag:'',
       http:/^http:/i.test(url)
     };
   }).filter(it=>it.name&&it.url);
+  reconcileFavs();
   const lc=$('#libTitleCount'); if(lc) lc.textContent=state.all.length+' 个台';
   $('#totalLabel')&&($('#totalLabel').textContent=state.all.length);
 }
 const byKey=k=>state.all.find(x=>x.key===k);
+/* 收藏按链接锚定：老的 "h<链接哈希>_<序号>" 自动迁移到新 key，指向已删除电台的收藏直接剔除，
+   这样「收藏」上的数字永远等于列表里能看到的台数 */
+function reconcileFavs(){
+  const out=[];
+  (state.favs||[]).forEach(raw=>{
+    let k=String(raw||'').trim();
+    if(!k) return;
+    let hit=byKey(k);
+    if(!hit){                                  /* 旧 key：去掉结尾的 _序号，按链接哈希找回 */
+      const base=k.replace(/_\d+$/,'');
+      hit=state.all.find(x=>x.key===base)||state.all.find(x=>x.key.indexOf(base+'_')===0);
+      if(!hit) return;
+      k=hit.key;
+    }else k=hit.key;
+    if(out.indexOf(k)<0) out.push(k);
+  });
+  if(out.join('\u0001')!==(state.favs||[]).join('\u0001')){
+    state.favs=out; store.set('favs',out);
+  }else state.favs=out;
+}
 const isFav=k=>state.favs.indexOf(k)>-1;
 const discLabel=it=>{
   const n=(it&&it.name||'H').replace(/[^\u4e00-\u9fa5A-Za-z0-9]/g,'');
@@ -1311,6 +1336,7 @@ function scrollPanelTop(){
 /* ============ 收藏 ============ */
 function toggleFav(key){
   if(!key) return;
+  if(!byKey(key)) return;
   const i=state.favs.indexOf(key);
   if(i>-1){ state.favs.splice(i,1); toast('已取消收藏'); }
   else { state.favs.push(key); toast('已收入收藏'); }
