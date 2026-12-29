@@ -20,19 +20,22 @@
   ],
   "versions": [
     {
-      "icon": "",
+      "icon": "📻",
       "label": "简洁",
-      "href": "./1.html"
+      "href": "./1.html",
+      "blank": false
     },
     {
-      "icon": "",
+      "icon": "💽",
       "label": "黑胶",
-      "href": "./2.html"
+      "href": "./2.html",
+      "blank": false
     },
     {
-      "icon": "",
+      "icon": "🎧",
       "label": "卡带",
-      "href": "./3.html"
+      "href": "./3.html",
+      "blank": false
     }
   ],
   "stations": [
@@ -1262,19 +1265,6 @@
       "hls": false
     },
     {
-      "name": "CNR-1 中国之声",
-      "url": "https://satellitepull.cnr.cn/live/wxzgzs/playlist.m3u8?wsSession=28e11e3debee46427a9d53dc-174908087306150&wsIPSercert=f7b6cfa8467acd0836b62cf14aa786d3",
-      "cat": "news",
-      "hls": true
-    },
-    {
-      "name": "CCTV13新闻频道",
-      "url": "https://piccpndali.v.myalicdn.com/audio/cctv13_2.m3u8",
-      "cat": "news",
-      "hls": true,
-      "tag": "伴音"
-    },
-    {
       "name": "中广新闻网",
       "url": "https://n03.rcs.revma.com/78fm9wyy2tzuv",
       "cat": "news",
@@ -1350,6 +1340,19 @@
       "cat": "news",
       "hls": false,
       "tag": "新增"
+    },
+    {
+      "name": "CNR-1 中国之声",
+      "url": "https://lhttp.qtfm.cn/live/15318317/64k.mp3",
+      "cat": "news",
+      "hls": false
+    },
+    {
+      "name": "CCTV13新闻频道",
+      "url": "https://piccpndali.v.myalicdn.com/audio/cctv13_2.m3u8",
+      "cat": "news",
+      "hls": true,
+      "tag": "伴音"
     },
     {
       "name": "BBC World Service",
@@ -1492,91 +1495,91 @@
     },
     {
       "name": "CNR-2 经济之声",
-      "url": "https://satellitepull.cnr.cn/live/wxjjzs/playlist.m3u8?wsSession=28e11e3debee46427a9d53dc-174908087306150&wsIPSercert=f7b6cfa8467acd0836b62cf14aa786d3",
+      "url": "https://satellitepull.cnr.cn/live/wxjjzs/playlist.m3u8",
       "cat": "news",
       "hls": true,
       "p": "全国"
     },
     {
       "name": "CNR-6 神州之声",
-      "url": "https://satellitepull.cnr.cn/live/wxszzs/playlist.m3u8?wsSession=28e11e3debee46427a9d53dc-174908087306150&wsIPSercert=f7b6cfa8467acd0836b62cf14aa786d3",
+      "url": "https://satellitepull.cnr.cn/live/wxszzs/playlist.m3u8",
       "cat": "news",
       "hls": true,
       "p": "全国"
     },
     {
       "name": "CNR-7 粤港澳大湾区之声",
-      "url": "https://satellitepull.cnr.cn/live/wxhxzs/playlist.m3u8?wsSession=28e11e3debee46427a9d53dc-174908087306150&wsIPSercert=f7b6cfa8467acd0836b62cf14aa786d3",
+      "url": "https://satellitepull.cnr.cn/live/wxhxzs/playlist.m3u8",
       "cat": "news",
       "hls": true,
       "p": "全国"
     },
     {
       "name": "CNR-8 民族之声",
-      "url": "https://satellitepull.cnr.cn/live/wxmzzs/playlist.m3u8?wsSession=28e11e3debee46427a9d53dc-174908087306150&wsIPSercert=f7b6cfa8467acd0836b62cf14aa786d3",
+      "url": "https://satellitepull.cnr.cn/live/wxmzzs/playlist.m3u8",
       "cat": "news",
       "hls": true,
       "p": "全国"
     },
     {
       "name": "CNR-9 文艺之声",
-      "url": "https://satellitepull.cnr.cn/live/wxwyzs/playlist.m3u8?wsSession=28e11e3debee46427a9d53dc-174908087306150&wsIPSercert=f7b6cfa8467acd0836b62cf14aa786d3",
+      "url": "https://satellitepull.cnr.cn/live/wxwyzs/playlist.m3u8",
       "cat": "news",
       "hls": true,
       "p": "全国"
     },
     {
       "name": "CNR-10 老年之声",
-      "url": "https://satellitepull.cnr.cn/live/wxlnzs/playlist.m3u8?wsSession=28e11e3debee46427a9d53dc-174908087306150&wsIPSercert=f7b6cfa8467acd0836b62cf14aa786d3",
+      "url": "https://satellitepull.cnr.cn/live/wxlnzs/playlist.m3u8",
       "cat": "news",
       "hls": true,
       "p": "全国"
     },
     {
       "name": "CNR-11 藏语广播",
-      "url": "https://satellitepull.cnr.cn/live/wxzygb/playlist.m3u8?wsSession=28e11e3debee46427a9d53dc-174908087306150&wsIPSercert=f7b6cfa8467acd0836b62cf14aa786d3",
+      "url": "https://satellitepull.cnr.cn/live/wxzygb/playlist.m3u8",
       "cat": "news",
       "hls": true,
       "p": "全国"
     },
     {
       "name": "CNR-13 维吾尔语广播",
-      "url": "https://satellitepull.cnr.cn/live/wxwygb/playlist.m3u8?wsSession=28e11e3debee46427a9d53dc-174908087306150&wsIPSercert=f7b6cfa8467acd0836b62cf14aa786d3",
+      "url": "https://satellitepull.cnr.cn/live/wxwygb/playlist.m3u8",
       "cat": "news",
       "hls": true,
       "p": "全国"
     },
     {
       "name": "CNR-14 香港之声",
-      "url": "https://satellitepull.cnr.cn/live/wxxgzs/playlist.m3u8?wsSession=28e11e3debee46427a9d53dc-174908087306150&wsIPSercert=f7b6cfa8467acd0836b62cf14aa786d3",
+      "url": "https://satellitepull.cnr.cn/live/wxxgzs/playlist.m3u8",
       "cat": "news",
       "hls": true,
       "p": "全国"
     },
     {
       "name": "CNR-15 中国交通广播",
-      "url": "https://satellitepull.cnr.cn/live/wxzgjtgb/playlist.m3u8?wsSession=28e11e3debee46427a9d53dc-174908087306150&wsIPSercert=f7b6cfa8467acd0836b62cf14aa786d3",
+      "url": "https://satellitepull.cnr.cn/live/wxzgjtgb/playlist.m3u8",
       "cat": "news",
       "hls": true,
       "p": "全国"
     },
     {
       "name": "央广中国乡村之声",
-      "url": "https://satellitepull.cnr.cn/live/wxxczs/playlist.m3u8?wsSession=28e11e3debee46427a9d53dc-174908087306150&wsIPSercert=f7b6cfa8467acd0836b62cf14aa786d3",
+      "url": "https://satellitepull.cnr.cn/live/wxxczs/playlist.m3u8",
       "cat": "news",
       "hls": true,
       "p": "全国"
     },
     {
       "name": "央广中华之声",
-      "url": "https://satellitepull.cnr.cn/live/wxzhzs/playlist.m3u8?wsSession=28e11e3debee46427a9d53dc-174908087306150&wsIPSercert=f7b6cfa8467acd0836b62cf14aa786d3",
+      "url": "https://satellitepull.cnr.cn/live/wxzhzs/playlist.m3u8",
       "cat": "news",
       "hls": true,
       "p": "全国"
     },
     {
       "name": "央广南海之声",
-      "url": "https://satellitepull.cnr.cn/live/wxnhzs/playlist.m3u8?wsSession=28e11e3debee46427a9d53dc-174908087306150&wsIPSercert=f7b6cfa8467acd0836b62cf14aa786d3",
+      "url": "https://satellitepull.cnr.cn/live/wxnhzs/playlist.m3u8",
       "cat": "news",
       "hls": true,
       "p": "全国"
