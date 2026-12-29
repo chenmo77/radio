@@ -272,7 +272,7 @@ button,input,select{font:inherit;color:inherit}
 
     <div class="tablewrap" id="tableWrap">
       <div class="head-row" id="headRow">
-        <span>#</span><span></span><span>电台名称</span><span>播放地址</span>
+        <span>序号</span><span></span><span>电台名称</span><span>播放地址</span>
         <span class="th-hls" style="text-align:center">HLS</span><span class="th-cat">分类</span><span class="th-tag">标签</span><span style="text-align:right">操作</span>
       </div>
       <div class="rows" id="rows"></div>
@@ -418,7 +418,7 @@ function fixCats(){
   const keys=S.cats.map(c=>c.key);
   const fb=keys[0]||'';
   S.stations.forEach(s=>{ if(keys.indexOf(s.cat)<0) s.cat=fb });
-  if(keys.indexOf(S.cur)<0) S.cur=fb;
+  if(S.cur!=='all'&&keys.indexOf(S.cur)<0) S.cur=fb;
 }
 
 async function loadFromGitHub(){
@@ -467,7 +467,7 @@ function viewIdx(){
   const q=S.q.trim().toLowerCase();
   const out=[];
   S.stations.forEach((s,i)=>{
-    if(S.cur!=='versions'&&s.cat!==S.cur) return;
+    if(S.cur!=='versions'&&S.cur!=='all'&&s.cat!==S.cur) return;
     if(q){
       const hay=((s.name||'')+' '+(s.url||'')+' '+(s.tag||'')).toLowerCase();
       if(hay.indexOf(q)<0) return;
@@ -481,6 +481,9 @@ function pageCount(n){ return Math.max(1,Math.ceil(n/S.per)); }
 function renderSide(){
   const c=counts();
   let h='<h3>电台分类</h3>';
+  h+=`<div class="item${S.cur==='all'?' on':''}" data-cat="all">
+      <i class="dot" style="background:#8a7a63"></i>
+      <span class="nm">全部</span><span class="ct">${S.stations.length}</span></div>`;
   if(!S.cats.length) h+='<div class="tip">还没有分类，先点下面的「新增分类」</div>';
   S.cats.forEach(cat=>{
     const on=S.cur===cat.key?' on':'';
@@ -493,7 +496,7 @@ function renderSide(){
   h+='<div class="sep"></div>';
   h+=`<h3>顶部链接</h3>
     <div class="item${S.cur==='versions'?' on':''}" data-cat="versions">
-      <i class="dot" style="background:#c9a35d"></i><span class="nm">${esc(S.versions.map(v=>v.label).filter(Boolean).join(' / ')||'还没有入口')}</span>
+      <i class="dot" style="background:#c9a35d"></i><span class="nm">顶部链接管理</span>
       <span class="ct">${S.versions.length}</span></div>`;
   h+=`<div class="tip">共 ${S.stations.length} 个电台 · 更新 ${esc((S.updated||'—').replace(/-/g,'/').slice(5)||'—')}<br>
       <kbd>/</kbd> 搜索 · 拖 <b>⋮⋮</b> 排序 · 行内改分类</div>`;
@@ -640,7 +643,7 @@ function renderAll(){
 /* ================= 电台增删改 ================= */
 function addStation(){
   const lastIdx=(()=>{ let k=-1; S.stations.forEach((s,i)=>{ if(s.cat===S.cur) k=i }); return k })();
-  const item={name:'',url:'',cat:S.cur||firstCat(),hls:false};
+  const item={name:'',url:'',cat:(S.cur==='versions'||S.cur==='all'||!S.cur)?firstCat():S.cur,hls:false};
   if(lastIdx<0) S.stations.push(item); else S.stations.splice(lastIdx+1,0,item);
   S.q=''; if($('#q')) $('#q').value='';
   const idx=viewIdx();
