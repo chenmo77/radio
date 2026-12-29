@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-29",
-  "count": 548,
+  "updated": "2026-12-30",
+  "count": 545,
   "cats": [
     {
       "key": "chinese",
@@ -1259,6 +1259,96 @@
       "hls": false
     },
     {
+      "name": "CCTV13新闻频道",
+      "url": "https://piccpndali.v.myalicdn.com/audio/cctv13_2.m3u8",
+      "cat": "news",
+      "hls": true,
+      "tag": "伴音"
+    },
+    {
+      "name": "CNR-1 中国之声",
+      "url": "https://lhttp.qtfm.cn/live/15318317/64k.mp3",
+      "cat": "news",
+      "hls": false
+    },
+    {
+      "name": "CNR-2 经济之声",
+      "url": "https://satellitepull.cnr.cn/live/wxjjzs/playlist.m3u8",
+      "cat": "news",
+      "hls": true,
+      "p": "全国"
+    },
+    {
+      "name": "CNR-6 神州之声",
+      "url": "https://satellitepull.cnr.cn/live/wxszzs/playlist.m3u8",
+      "cat": "news",
+      "hls": true,
+      "p": "全国"
+    },
+    {
+      "name": "CNR-7 粤港澳大湾区之声",
+      "url": "https://satellitepull.cnr.cn/live/wxhxzs/playlist.m3u8",
+      "cat": "news",
+      "hls": true,
+      "p": "全国"
+    },
+    {
+      "name": "CNR-8 民族之声",
+      "url": "https://satellitepull.cnr.cn/live/wxmzzs/playlist.m3u8",
+      "cat": "news",
+      "hls": true,
+      "p": "全国"
+    },
+    {
+      "name": "CNR-9 文艺之声",
+      "url": "https://satellitepull.cnr.cn/live/wxwyzs/playlist.m3u8",
+      "cat": "news",
+      "hls": true,
+      "p": "全国"
+    },
+    {
+      "name": "CNR-10 老年之声",
+      "url": "https://satellitepull.cnr.cn/live/wxlnzs/playlist.m3u8",
+      "cat": "news",
+      "hls": true,
+      "p": "全国"
+    },
+    {
+      "name": "CNR-14 香港之声",
+      "url": "https://satellitepull.cnr.cn/live/wxxgzs/playlist.m3u8",
+      "cat": "news",
+      "hls": true,
+      "p": "全国"
+    },
+    {
+      "name": "CNR-15 中国交通广播",
+      "url": "https://satellitepull.cnr.cn/live/wxzgjtgb/playlist.m3u8",
+      "cat": "news",
+      "hls": true,
+      "p": "全国"
+    },
+    {
+      "name": "央广中国乡村之声",
+      "url": "https://satellitepull.cnr.cn/live/wxxczs/playlist.m3u8",
+      "cat": "news",
+      "hls": true,
+      "p": "全国"
+    },
+    {
+      "name": "央广中华之声",
+      "url": "https://satellitepull.cnr.cn/live/wxzhzs/playlist.m3u8",
+      "cat": "news",
+      "hls": true,
+      "p": "全国"
+    },
+    {
+      "name": "央广南海之声",
+      "url": "https://satellitepull.cnr.cn/live/wxnhzs/playlist.m3u8",
+      "cat": "news",
+      "hls": true,
+      "p": "全国"
+    },
+    {
       "name": "中广新闻网",
       "url": "https://n03.rcs.revma.com/78fm9wyy2tzuv",
       "cat": "news",
@@ -1334,19 +1424,6 @@
       "cat": "news",
       "hls": false,
       "tag": "新增"
-    },
-    {
-      "name": "CNR-1 中国之声",
-      "url": "https://lhttp.qtfm.cn/live/15318317/64k.mp3",
-      "cat": "news",
-      "hls": false
-    },
-    {
-      "name": "CCTV13新闻频道",
-      "url": "https://piccpndali.v.myalicdn.com/audio/cctv13_2.m3u8",
-      "cat": "news",
-      "hls": true,
-      "tag": "伴音"
     },
     {
       "name": "BBC World Service",
@@ -1452,12 +1529,6 @@
       "hls": false
     },
     {
-      "name": "江西音乐广播",
-      "url": "https://lhttp-hw.qtfm.cn/live/1802/64k.mp3",
-      "cat": "news",
-      "hls": false
-    },
-    {
       "name": "江西新闻广播",
       "url": "https://lhttp-hw.qtfm.cn/live/1809/64k.mp3",
       "cat": "news",
@@ -1474,97 +1545,6 @@
       "url": "https://lhttp-hw.qtfm.cn/live/20500092/64k.mp3",
       "cat": "news",
       "hls": false
-    },
-    {
-      "name": "CNR-2 经济之声",
-      "url": "https://satellitepull.cnr.cn/live/wxjjzs/playlist.m3u8",
-      "cat": "news",
-      "hls": true,
-      "p": "全国"
-    },
-    {
-      "name": "CNR-6 神州之声",
-      "url": "https://satellitepull.cnr.cn/live/wxszzs/playlist.m3u8",
-      "cat": "news",
-      "hls": true,
-      "p": "全国"
-    },
-    {
-      "name": "CNR-7 粤港澳大湾区之声",
-      "url": "https://satellitepull.cnr.cn/live/wxhxzs/playlist.m3u8",
-      "cat": "news",
-      "hls": true,
-      "p": "全国"
-    },
-    {
-      "name": "CNR-8 民族之声",
-      "url": "https://satellitepull.cnr.cn/live/wxmzzs/playlist.m3u8",
-      "cat": "news",
-      "hls": true,
-      "p": "全国"
-    },
-    {
-      "name": "CNR-9 文艺之声",
-      "url": "https://satellitepull.cnr.cn/live/wxwyzs/playlist.m3u8",
-      "cat": "news",
-      "hls": true,
-      "p": "全国"
-    },
-    {
-      "name": "CNR-10 老年之声",
-      "url": "https://satellitepull.cnr.cn/live/wxlnzs/playlist.m3u8",
-      "cat": "news",
-      "hls": true,
-      "p": "全国"
-    },
-    {
-      "name": "CNR-11 藏语广播",
-      "url": "https://satellitepull.cnr.cn/live/wxzygb/playlist.m3u8",
-      "cat": "news",
-      "hls": true,
-      "p": "全国"
-    },
-    {
-      "name": "CNR-13 维吾尔语广播",
-      "url": "https://satellitepull.cnr.cn/live/wxwygb/playlist.m3u8",
-      "cat": "news",
-      "hls": true,
-      "p": "全国"
-    },
-    {
-      "name": "CNR-14 香港之声",
-      "url": "https://satellitepull.cnr.cn/live/wxxgzs/playlist.m3u8",
-      "cat": "news",
-      "hls": true,
-      "p": "全国"
-    },
-    {
-      "name": "CNR-15 中国交通广播",
-      "url": "https://satellitepull.cnr.cn/live/wxzgjtgb/playlist.m3u8",
-      "cat": "news",
-      "hls": true,
-      "p": "全国"
-    },
-    {
-      "name": "央广中国乡村之声",
-      "url": "https://satellitepull.cnr.cn/live/wxxczs/playlist.m3u8",
-      "cat": "news",
-      "hls": true,
-      "p": "全国"
-    },
-    {
-      "name": "央广中华之声",
-      "url": "https://satellitepull.cnr.cn/live/wxzhzs/playlist.m3u8",
-      "cat": "news",
-      "hls": true,
-      "p": "全国"
-    },
-    {
-      "name": "央广南海之声",
-      "url": "https://satellitepull.cnr.cn/live/wxnhzs/playlist.m3u8",
-      "cat": "news",
-      "hls": true,
-      "p": "全国"
     },
     {
       "name": "新闻听天下",
