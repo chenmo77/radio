@@ -629,11 +629,26 @@ html[data-theme="dark"] .badge.live{color:#8fd6c2;border-color:#2d5048;backgroun
 #lcd .lcd-no b{font-size:12px;letter-spacing:.16em;opacity:.8;font-weight:400}
 #lcd #lcdName{font-size:24px;letter-spacing:.03em;line-height:1.22}
 #lcd #lcdMeta{font-size:12px;letter-spacing:.04em}
-#lcd .lcd-led{font-size:12px;letter-spacing:.14em}
+/* ON AIR 保持原来的系统字体，不进入像素体系 */
+#lcd .lcd-led{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif!important;
+  font-weight:700!important;font-size:10.5px!important;letter-spacing:.16em!important;font-variant-numeric:normal!important}
+
+/* ===== 与电台列表名称同字体：简洁/黑胶/卡带 · 随便听听 · 搜索框 · 分类胶囊 ===== */
+.radio-top .ver-link,.lucky-btn,.radio-search input,.radio-search input::placeholder,.panel .chip,
+.panel .chip b{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+.radio-top .ver-link,.lucky-btn,.radio-search input{font-weight:600;letter-spacing:.01em}
+.radio-search input::placeholder{font-weight:600;letter-spacing:.01em}
+
+@media (min-width:981px){
+  #lcd .lcd-led{font-size:10px!important}
+}
 @media (max-width:980px){
   #lcd .lcd-no,#lcd .lcd-no em,#lcd #lcdName{font-size:24px}
   #lcd .lcd-no b{font-size:12px}
-  #lcd #lcdMeta,#lcd .lcd-led{font-size:12px}
+  #lcd #lcdMeta{font-size:12px}
+  #lcd .lcd-led{font-size:10.5px!important}
 }
 /* ============ 管理模式（GitHub Token） ============ */
 body.admin{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
