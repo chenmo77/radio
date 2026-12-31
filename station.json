@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-30",
+  "updated": "2026-12-31",
   "count": 544,
   "cats": [
     {
@@ -21,20 +21,8 @@
   "versions": [
     {
       "icon": "",
-      "label": "简洁",
-      "href": "./1.html",
-      "blank": true
-    },
-    {
-      "icon": "",
-      "label": "黑胶",
-      "href": "./2.html",
-      "blank": true
-    },
-    {
-      "icon": "",
-      "label": "卡带",
-      "href": "./3.html",
+      "label": "♪ 怀旧音乐",
+      "href": "./0.html",
       "blank": true
     }
   ],
