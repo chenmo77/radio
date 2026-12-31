@@ -1150,7 +1150,7 @@ function renderList(){
 /* ============ 渲染：版本入口 ============ */
 function renderVersions(){
   const host=$('#verLinks'); if(!host) return;
-  host.innerHTML='<a class="ver-link" href="./0.html" title="打开 HellYell 怀旧音乐台"><b>♪</b>怀旧音乐</a>';
+  host.innerHTML=state.versions.map(v=>`<a class="ver-link" href="${esc(v.href)}"${v.blank?' target="_blank" rel="noopener"':''} title="切换到${esc(v.label)}版">${v.icon?'<b>'+esc(v.icon)+'</b>':''}${esc(v.label)}</a>`).join('');
 }
 
 /* ============ 渲染：管理模式（四个清单） ============ */
@@ -1174,7 +1174,16 @@ function renderManage(){
     ${sec('chinese','中文音乐')}
     ${sec('foreign','国际音乐')}
     ${sec('news','新闻综合')}
-    <p class="mgr-tip">名称、标签、地址改完即时存为草稿，点底部「发布」才写入 GitHub；「撤销」回到线上版本。标签可填「推荐」「新增」或任意文字，留空即无标签，会显示在电台名右侧。（右上角「怀旧音乐」入口已固定指向 0.html）</p>
+    <section class="mgr-sec">
+      <div class="mgr-hd"><span class="mgr-t">版本入口</span><b>${state.versions.length}</b>
+      <button class="mgr-add" type="button" data-add="versions">＋ 添加</button></div>
+      ${state.versions.map((v,i)=>`<div class="mgr-row vrow">
+        <input class="mgr-vtext" data-vidx="${i}" value="${esc((v.icon?v.icon+' ':'')+(v.label||''))}" placeholder="📻 简洁" spellcheck="false" autocomplete="off">
+        <input class="mgr-vhref" data-vidx="${i}" value="${esc(v.href||'')}" placeholder="./1.html" spellcheck="false" autocomplete="off">
+        <button class="mgr-del" type="button" data-vdel="${i}" title="删除这一行">✕</button>
+      </div>`).join('')||'<div class="mgr-empty">还没有版本入口</div>'}
+    </section>
+    <p class="mgr-tip">名称、标签、地址改完即时存为草稿，点底部「发布」才写入 GitHub；「撤销」回到线上版本。标签可填「推荐」「新增」或任意文字，留空即无标签，会显示在电台名右侧。最上面「版本入口」就是机身右上角那排胶囊：一行一个，第一格填「图标 名称」（如 ♪ 怀旧音乐），第二格填链接（如 ./0.html），可增可删可排序。</p>
   </div>`;
 }
 function isNow(key){return state.now&&state.now.key===key;}
